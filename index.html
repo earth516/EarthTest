@@ -318,13 +318,31 @@ function renderSidebar() {
         <span class="flex-1">${u.name}</span><span class="text-[11px] font-bold tabular-nums text-slate-400">${total}</span></button>
       ${ts.map(t => {
         const active = currentScope === t.code, n = countIn(t, currentCat);
-        return `<button onclick="selectTopic('${t.code}')" class="w-full flex items-center gap-2 text-left pl-5 pr-3 py-2 rounded-lg text-[13px] font-bold transition-colors ${active ? '' : 'text-slate-600 hover:bg-slate-50'}" ${active ? 'style="background:var(--accent-soft);color:var(--accent)"' : ''}>
+        const hasSubs = currentCat === 'practice' && t.subs && t.subs.length > 1;
+        const open = hasSubs && (openTopics.has(t.code) || String(currentScope).startsWith(t.code + '#'));
+        const subHtml = open ? `<div class="ml-5 pl-2 border-l-2 border-slate-100 my-1">${t.subs.map((sb, k) => {
+            const key = `${t.code}#${t.subIdx[k]}`, on = currentScope === key;
+            return `<button onclick="selectSub('${t.code}', ${t.subIdx[k]})" class="w-full flex items-center gap-2 text-left pl-2.5 pr-3 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${on ? 'font-bold' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}" ${on ? 'style="background:var(--accent-soft);color:var(--accent)"' : ''}>
+              <span class="flex-1 leading-snug">${sb.name}</span><span class="flex-shrink-0 text-[11px] tabular-nums text-slate-400">${sb.n}</span></button>`;
+          }).join('')}</div>` : '';
+        return `<div class="flex items-center">
+          ${hasSubs ? `<button onclick="toggleTopicOpen('${t.code}')" aria-label="소주제 펼치기" aria-expanded="${open}" class="w-5 h-7 flex-shrink-0 flex items-center justify-center text-slate-400 hover:text-slate-700 text-[10px]">${open ? '▼' : '▶'}</button>` : '<span class="w-5 flex-shrink-0"></span>'}
+          <button onclick="selectTopic('${t.code}')" class="flex-1 min-w-0 flex items-center gap-2 text-left pl-1 pr-3 py-2 rounded-lg text-[13px] font-bold transition-colors ${active ? '' : 'text-slate-600 hover:bg-slate-50'}" ${active ? 'style="background:var(--accent-soft);color:var(--accent)"' : ''}>
           <span class="flex-1 leading-snug">${t.name}</span>
-          <span class="flex-shrink-0 text-[11px] tabular-nums ${n ? 'text-slate-500' : 'text-slate-300'}">${n}</span></button>`;
+          <span class="flex-shrink-0 text-[11px] tabular-nums ${n ? 'text-slate-500' : 'text-slate-300'}">${n}</span></button></div>${subHtml}`;
       }).join('')}
     </div>`;
   }).join('');
 }
+const openTopics = new Set();
+window.toggleTopicOpen = function (code) { openTopics.has(code) ? openTopics.delete(code) : openTopics.add(code); renderSidebar(); };
+window.selectSub = async function (code, idx) {
+  const t = TOPIC[code], sb = t.subs[t.subIdx.indexOf(idx)];
+  currentScope = `${code}#${idx}`; openTopics.add(code); renderSidebar(); closeSidebarMobile();
+  setHeader(sb.name, `${subj().name} · ${t.name}`); content.innerHTML = loadingHtml();
+  try { openList((await loadTopic(code)).filter(q => q.s === idx), currentScope, sb.name); }
+  catch (e) { content.innerHTML = loadingHtml('문제 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+};
 const isInSubj = id => { const t = TOPIC[codeOf(id)]; return t && t.subj === currentSubj; };
 
 window.changeSubject = function (s) {
@@ -367,10 +385,13 @@ function rangeTreeHtml(cat, name) {
     if (!ts.length) return '';
     return `<div class="bg-white rounded-xl border border-slate-200 p-4">
       <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer mb-2">
-        <input type="checkbox" onchange="document.querySelectorAll('input[name=${name}][data-u=\\'${ui}\\']').forEach(c=>c.checked=this.checked)" class="w-4 h-4 accent-amber-700">${u.name}</label>
+        <input type="checkbox" onchange="document.querySelectorAll('input[name^=${name}][data-u=\\'${ui}\\']').forEach(c=>c.checked=this.checked)" class="w-4 h-4 accent-amber-700">${u.name}</label>
       <div class="pl-6 space-y-1">${ts.map(t => `<label class="flex items-center gap-2 text-[13px] font-medium text-slate-600 cursor-pointer py-0.5">
-        <input type="checkbox" name="${name}" value="${t.code}" data-u="${ui}" class="w-4 h-4 accent-amber-700"><span class="flex-1">${t.name}</span>
-        <span class="text-[11px] text-slate-400 tabular-nums">${countIn(t, cat)}</span></label>`).join('')}</div>
+        <input type="checkbox" name="${name}" value="${t.code}" data-u="${ui}" onchange="document.querySelectorAll('input[name=${name}-sub][data-t=\\'${t.code}\\']').forEach(c=>c.checked=this.checked)" class="w-4 h-4 accent-amber-700"><span class="flex-1">${t.name}</span>
+        <span class="text-[11px] text-slate-400 tabular-nums">${countIn(t, cat)}</span></label>
+        ${cat === 'practice' && t.subs && t.subs.length > 1 ? `<details class="pl-6 -mt-0.5 mb-1"><summary class="text-[11.5px] text-slate-400 cursor-pointer select-none">소주제 고르기</summary>
+          <div class="space-y-0.5 mt-1">${t.subs.map((sb, k) => `<label class="flex items-center gap-2 text-[12px] text-slate-500 cursor-pointer">
+            <input type="checkbox" name="${name}-sub" value="${t.code}#${t.subIdx[k]}" data-t="${t.code}" data-u="${ui}" onchange="if(!this.checked){const p=document.querySelector('input[name=${name}][value=\\'${t.code}\\']'); if(p) p.checked=false}" class="w-3.5 h-3.5 accent-amber-700"><span class="flex-1">${sb.name}</span><span class="text-[11px] text-slate-400 tabular-nums">${sb.n}</span></label>`).join('')}</div></details>` : ''}`).join('')}</div>
     </div>`;
   }).join('');
 }
@@ -393,7 +414,7 @@ window.startRange = async function () {
 
 /* ---------------- 단원·주제 고르기 ---------------- */
 window.selectTopic = async function (code) {
-  currentScope = code; renderSidebar(); closeSidebarMobile();
+  currentScope = code; if (currentCat === 'practice') openTopics.add(code); renderSidebar(); closeSidebarMobile();
   const t = TOPIC[code];
   if (currentCat === 'practice') {
     setHeader(t.name, `${subj().name} · ${t.unit}`); content.innerHTML = loadingHtml();
@@ -427,13 +448,33 @@ window.openCollection = async function (key) {
 };
 
 /* ================= 문제풀기 (객관식·단답) ================= */
-let listKey = null, listTitle = '';
+let listKey = null, listTitle = '', baseList = [], srcFilter = '';
 function openList(items, key, title) {
   listKey = key; listTitle = title;
+  baseList = items.slice(); srcFilter = '';
   list = items.slice(); isRandom = false;
   page = Math.min(lastPage[key] || 0, Math.max(0, list.length - 1));
   setHeader(title, `${subj().name} · ${CATEGORIES.practice.title} · ${list.length}문제`);
   renderPage(); $('scroll-area').scrollTo({ top: 0 });
+}
+window.setSrc = function (g) {
+  srcFilter = srcFilter === g ? '' : g;
+  list = srcFilter ? baseList.filter(q => q.g === srcFilter) : baseList.slice();
+  if (isRandom) shuffle(list);
+  page = 0; renderPage();
+};
+function srcBarHtml() {
+  if (baseList.length < 2) return '';
+  const cnt = {}; baseList.forEach(q => { const g = q.g || '기타'; cnt[g] = (cnt[g] || 0) + 1; });
+  const groups = (CATALOG.srcGroups || Object.keys(cnt)).filter(g => cnt[g]);
+  if (groups.length < 2) return '';
+  const chip = (g, label, n) => {
+    const on = srcFilter === g;
+    return `<button onclick="setSrc('${g}')" class="px-2.5 py-1 rounded-full text-[12px] font-bold border whitespace-nowrap transition-colors ${on ? 'text-white border-transparent' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}" ${on ? 'style="background:var(--accent)"' : ''}>${label} <span class="${on ? 'text-white/80' : 'text-slate-400'} font-medium tabular-nums">${n}</span></button>`;
+  };
+  return `<div class="no-print flex items-center gap-1.5 overflow-x-auto pb-1 mb-3 -mt-1">
+    <span class="text-[12px] font-bold text-slate-400 flex-shrink-0 mr-1">출처</span>
+    ${chip('', '전체', baseList.length)}${groups.map(g => chip(g, g, cnt[g])).join('')}</div>`;
 }
 window.setSort = function (mode) {
   isRandom = mode === 'random'; page = 0;
@@ -458,7 +499,7 @@ function renderPage() {
   const n = list.length;
   const isStar = listKey === '__star';
   if (!n) {
-    content.innerHTML = `<div class="bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500">${isStar ? '아직 체크한 문제가 없어요.<br><span class="text-sm text-slate-400">문제 옆의 ☆를 누르면 여기에 모여요.</span>' : listKey === '__wrong' ? '오답 노트가 비어 있어요. 👍' : '이 범위에는 아직 문제가 없어요.'}</div>`;
+    content.innerHTML = srcBarHtml() + `<div class="bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500">${isStar ? '아직 체크한 문제가 없어요.<br><span class="text-sm text-slate-400">문제 옆의 ☆를 누르면 여기에 모여요.</span>' : listKey === '__wrong' ? '오답 노트가 비어 있어요. 👍' : '이 범위에는 아직 문제가 없어요.'}</div>`;
     return;
   }
   const printBar = (isStar || listKey === '__wrong') ? `
@@ -469,7 +510,7 @@ function renderPage() {
         <button onclick="printList('a')" class="px-3 py-1.5 rounded-lg text-white text-[13px] font-bold whitespace-nowrap" style="background:var(--mock)">해설지 <span class="hidden sm:inline">PDF </span>저장</button>
       </div>
     </div>` : '';
-  content.innerHTML = printBar + `
+  content.innerHTML = printBar + srcBarHtml() + `
     <div class="no-print flex justify-between items-center gap-2 bg-white p-2 md:p-3 rounded-2xl border border-slate-200 mb-4 md:mb-6">
       <div class="flex bg-slate-100 p-1 rounded-xl">
         <button onclick="setSort('seq')" class="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm rounded-lg whitespace-nowrap ${seg(!isRandom, 'var(--accent)')}">순서대로</button>
@@ -518,7 +559,7 @@ function answerBlock(q) {
 function renderCard(q, target) {
   const t = TOPIC[q.c];
   const done = picked[q.id] != null;
-  const multiTopic = !(listKey && TOPIC[listKey]);
+  const multiTopic = !(listKey && TOPIC[String(listKey).split('#')[0]]);
   const pen = (mode, color, cls, name) => `<button onclick="setTool('${q.id}','${mode}','${color}',this)" data-tool="${q.id}" aria-label="${name}" class="${cls} ${color === '#111827' ? 'tool-active' : ''}"></button>`;
   const isSa = !q.ch && !q.a;
   target.innerHTML = `
@@ -834,13 +875,16 @@ function showMockIntro() {
     <div id="print-sheet" class="print-only"></div>`;
 }
 window.startMock = async function () {
-  const codes = checkedCodes('mock-unit');
+  const whole = checkedCodes('mock-unit');
+  const subSel = checkedCodes('mock-unit-sub').filter(k => !whole.includes(k.split('#')[0]));
+  const codes = [...new Set([...whole, ...subSel.map(k => k.split('#')[0])])];
+  const okQ = q => whole.includes(q.c) || subSel.includes(`${q.c}#${q.s}`);
   const want = Number($('mock-count').value);
   if (!codes.length) return showModal('출제 범위를 하나 이상 골라주세요.');
   showModal('문제를 뽑는 중이에요…', true);
   try {
     const arrs = await Promise.all(codes.map(loadTopic));
-    const pool = arrs.flat().filter(q => q.ch && q.a);   // 선지·정답이 온전한 객관식만
+    const pool = arrs.flat().filter(q => q.ch && q.a && okQ(q));   // 선지·정답이 온전한 객관식만
     if (!pool.length) { closeModal(true); return showModal('고른 범위에 출제할 객관식 문제가 없어요.'); }
     const order = Object.fromEntries(codes.map((c, i) => [c, i]));
     mockPicked = shuffle(pool.slice()).slice(0, want).sort((a, b) => order[a.c] - order[b.c]);
