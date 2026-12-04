@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SJ 지구과학 문제은행</title>
+<link rel="icon" href="logo.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.dispatchEvent(new Event('katex-ready'))"></script>
+<style>
+  :root { --accent: #0f766e; --accent-soft: #e6f4f1; --mock: #b45309; --mock-soft: #fdf3e7; }
+  body { font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif; }
+  .fade-in { animation: fadeIn .25s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+  ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tool-active { outline: 2px solid #475569; outline-offset: 2px; }
+
+  .login-bg { background: radial-gradient(circle at 12% 18%, #ecfccb 0, transparent 42%), radial-gradient(circle at 88% 82%, #e0f2fe 0, transparent 45%), radial-gradient(circle at 80% 12%, #fef9c3 0, transparent 30%), #f8fafc; }
+  .sparkle { position: absolute; animation: twinkle var(--d, 3s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
+  @keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.6) rotate(0deg); } 50% { opacity: .9; transform: scale(1) rotate(20deg); } }
+  .login-logo { animation: float 4s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .sparkle, .login-logo { animation: none; } .sparkle { opacity: .5; } }
+
+  #sidebar { transition: transform .25s ease, margin .25s ease; }
+  #sidebar-overlay { display: none; }
+  @media (max-width: 767px) {
+    #sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); }
+    body.sidebar-open #sidebar { transform: translateX(0); }
+    body.sidebar-open #sidebar-overlay { display: block; }
+  }
+  @media (min-width: 768px) { body.sidebar-collapsed #sidebar { margin-left: -19rem; } }
+
+  /* ── 문항 본문 (hwpx에서 변환한 글·그림·표) ── */
+  .qh { line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; color: #1e293b; }
+  .qh .p { margin: .2em 0; min-height: .5em; }
+  .qh .p.c { text-align: center; }
+  .qh .p.r { text-align: right; }
+  .qh img { display: inline-block; max-width: 100%; height: auto; vertical-align: middle; background: #fff; }
+  .qh img:not([src]) { min-height: 60px; background: #f1f5f9; border-radius: 6px; }
+  .qh .q-box { border: 1px solid #94a3b8; border-radius: 4px; padding: .5em .8em; margin: .4em 0; text-align: left; }
+  .qh .q-bogi { border: 1px solid #64748b; padding: .9em 1em .6em; margin: 1em 0 .5em; position: relative; text-align: left; }
+  .qh .bogi-t { position: absolute; top: -.8em; left: 50%; transform: translateX(-50%); background: #fff; padding: 0 .6em; font-size: .9em; font-weight: 700; white-space: nowrap; }
+  .ans-area .qh .bogi-t { background: #f8fafc; }
+  .qh table.q-tbl { border-collapse: collapse; margin: .5em auto; max-width: 100%; font-size: .93em; }
+  .qh table.q-tbl td { border: 1px solid #94a3b8; padding: .25em .55em; text-align: center; vertical-align: middle; }
+  .qh table.q-tbl td .p { margin: 0; }
+  .qh .lbl { display: inline-block; margin: .7em 0 .15em; padding: .05em .55em; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .8em; font-weight: 700; }
+  .qh .eq .katex { font-size: 1.04em; }
+  .qh .eq-raw, .qh .eq.fail { font-family: ui-monospace, monospace; font-size: .85em; color: #64748b; }
+  .qh u { text-underline-offset: 3px; }
+  .choice { display: flex; gap: .55em; align-items: flex-start; text-align: left; width: 100%; padding: .55em .8em; border: 2px solid #e2e8f0; border-radius: .8em; background: #fff; transition: background .15s, border-color .15s; }
+  .choice:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+  .choice .no { flex-shrink: 0; font-weight: 900; color: #475569; }
+  .choice.ok { border-color: #10b981; background: #ecfdf5; }
+  .choice.ok .no { color: #059669; }
+  .choice.bad { border-color: #f87171; background: #fef2f2; }
+  .choice.bad .no { color: #dc2626; }
+  .choice:disabled { cursor: default; }
+
+  /* 🖨️ 인쇄용 시험지 */
+  .print-only { display: none; }
+  @media print {
+    @page { size: A4; margin: 13mm 11mm; }
+    html, body { height: auto !important; overflow: visible !important; display: block !important; background: #fff !important; }
+    body > *:not(main), main > header, #content > *:not(#print-sheet) { display: none !important; }
+    main, #scroll-area, #content { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+    #print-sheet { display: block !important; font-size: 9.5pt; }
+    body.print-q #print-a, body.print-a #print-q { display: none !important; }
+    .sheet-head { border-bottom: 2px solid #111; padding-bottom: 3mm; margin-bottom: 5mm; display: flex; justify-content: space-between; align-items: flex-end; }
+    .sheet-head h1 { font-size: 16pt; font-weight: 900; }
+    .sheet-head p { font-size: 9pt; color: #444; }
+    .sheet-cols { column-count: 2; column-gap: 8mm; column-rule: 1px solid #999; }
+    .sheet-item { break-inside: avoid; page-break-inside: avoid; margin-bottom: 7mm; }
+    .sheet-num { font-weight: 900; margin-right: 1.5mm; }
+    .sheet-item .qh { line-height: 1.55; }
+    .sheet-item .qh img { max-height: 70mm; }
+    .sheet-ch { display: flex; flex-wrap: wrap; gap: 1mm 4mm; margin-top: 1.5mm; }
+    .sheet-ch.long { display: block; }
+    .ans-table { border-collapse: collapse; margin-bottom: 5mm; }
+    .ans-table td { border: 1px solid #666; padding: 1mm 2.5mm; text-align: center; font-size: 9pt; }
+  }
+</style>
+</head>
+<body class="h-screen overflow-hidden flex bg-slate-50 text-slate-800">
+
+<!-- 로그인 화면 -->
+<div id="login" class="hidden fixed inset-0 z-[70] login-bg flex items-center justify-center p-4 overflow-y-auto">
+  <div id="sparkles" class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true"></div>
+  <form onsubmit="event.preventDefault(); doLogin();" class="relative bg-white/90 backdrop-blur w-full max-w-sm rounded-3xl border border-white shadow-xl shadow-lime-900/5 p-7 md:p-8">
+    <div class="text-center mb-6">
+      <img src="logo.png" alt="" class="login-logo w-20 h-20 mx-auto mb-3" onerror="this.remove()">
+      <h1 class="site-title text-2xl font-black tracking-tight text-slate-800">SJ 지구과학 문제은행</h1>
+      <p class="text-sm text-slate-500 mt-1.5 break-keep">선생님께 받은 학번과 비밀번호로 로그인하세요.</p>
+    </div>
+    <label class="block text-sm font-bold text-slate-700 mb-1.5" for="login-id">학번</label>
+    <input id="login-id" inputmode="numeric" autocomplete="username" class="w-full mb-4 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-base">
+    <label class="block text-sm font-bold text-slate-700 mb-1.5" for="login-pw">비밀번호</label>
+    <input id="login-pw" type="password" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-base">
+    <p id="login-err" class="text-sm text-red-500 mt-3 min-h-[1.25rem]"></p>
+    <button id="login-btn" class="w-full mt-2 py-3 rounded-xl text-white font-bold" style="background:var(--accent)">로그인</button>
+  </form>
+</div>
+
+<div id="modal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center fade-in">
+    <p id="modal-msg" class="text-slate-700 font-medium leading-relaxed whitespace-pre-line"></p>
+    <button id="modal-btn" onclick="closeModal()" class="mt-6 w-full py-3 rounded-xl text-white font-bold" style="background:var(--accent)">확인</button>
+  </div>
+</div>
+
+<!-- 사이드바 -->
+<aside id="sidebar" class="w-[19rem] flex-shrink-0 h-full bg-white border-r border-slate-200 z-40 flex flex-col">
+  <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+    <h1 class="flex items-center gap-2 text-lg font-black tracking-tight text-slate-800">
+      <img src="logo.png" alt="" class="w-8 h-8 flex-shrink-0" onerror="this.remove()"><span class="site-title">SJ 지구과학 문제은행</span>
+    </h1>
+    <button onclick="toggleSidebar()" class="md:hidden p-1.5 text-slate-400 hover:text-slate-700 rounded-lg" aria-label="메뉴 닫기">✕</button>
+  </div>
+  <div class="px-3 pb-2">
+    <div id="subj-tabs" class="flex gap-1"></div>
+  </div>
+  <div class="px-3 pb-3 border-b border-slate-100">
+    <div id="cat-tabs" class="grid gap-1 bg-slate-100 p-1 rounded-xl"></div>
+  </div>
+  <div class="flex-1 overflow-y-auto px-3 py-4">
+    <nav id="unit-nav"></nav>
+  </div>
+  <div id="user-box" class="hidden px-4 py-3 border-t border-slate-100 text-sm"></div>
+</aside>
+<div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/30 z-30"></div>
+
+<main class="flex-1 min-w-0 flex flex-col h-full">
+  <header class="bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center gap-3 flex-shrink-0">
+    <button onclick="toggleSidebar()" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex-shrink-0" aria-label="메뉴 열기/닫기">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </button>
+    <div class="min-w-0">
+      <h2 id="page-title" class="text-lg md:text-xl font-bold truncate"></h2>
+      <p id="page-desc" class="text-xs md:text-sm text-slate-500 truncate"></p>
+    </div>
+  </header>
+  <div id="scroll-area" class="flex-1 overflow-y-auto p-3 md:p-10">
+    <div id="content" class="max-w-4xl mx-auto pb-20"></div>
+  </div>
+</main>
+
+<script>
+/* ============================================================
+   ① 기본 설정
+   ============================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwnns5UQU0m_Je-oi2K9QAMPmBXxhKw_6vThBSLG0HjBdG4uoTa2zO3ZEw4AZELDckE/exec';   // 지구과학용 Apps Script 배포 주소 (비우면 로그인 없이 사용)
+const SUBJECT = '지구과학';                     // 시트의 '과목' 칸 이름 (기존과 같게 두어야 기록이 이어져요)
+const SITE_TITLE = 'SJ 지구과학 문제은행';
+const DATA = 'data';                            // 문제 데이터 폴더 (hwpx 변환 결과)
+document.title = SITE_TITLE;
+document.querySelectorAll('.site-title').forEach(el => el.textContent = SITE_TITLE);
+
+const CATEGORIES = {
+  practice: { title: '문제풀기',       tab: '문제',    icon: '📖', color: '#0f766e', soft: '#e6f4f1' },
+  ox:       { title: 'OX 퀴즈',       tab: 'O,X',     icon: '⭕', color: '#7c3aed', soft: '#f1ecfe' },
+  fill:     { title: '빈칸·서답 연습', tab: '빈칸·서답', icon: '✍️', color: '#1d4ed8', soft: '#e8eefc' },
+  mock:     { title: '모의고사',       tab: '모의고사', icon: '📝', color: '#b45309', soft: '#fdf3e7' },
+};
+const BTN = 'px-3 sm:px-4 py-2 text-sm rounded-lg font-bold border whitespace-nowrap disabled:opacity-40';
+const CIRC = ['①', '②', '③', '④', '⑤'];
+
+/* ---------------- 데이터 ---------------- */
+let CATALOG = null;          // data/catalog.json
+const TOPIC = {};            // 성취기준 코드 -> {code, name, unit, subj, n:{mc,ox,fill}}
+const topicCache = {};       // 코드 -> Promise(문항 배열)
+const packCache = {};        // 'prefix-k' -> Promise({imgId: dataURI})
+let OXD = null, FILLD = null;
+const ITEM = {};             // 문항 id -> 문항 (불러온 것만)
+
+const $ = id => document.getElementById(id);
+const content = $('content');
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const squash = t => (t || '').replace(/\s/g, '');
+const stripTags = h => (h || '').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const codeOf = id => id.split('-').slice(0, 2).join('-');
+const kindOf = id => { const k = id.split('-')[2] || ''; return k.startsWith('mc') ? 'mc' : k; };
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  return r.json();
+}
+function loadTopic(code) {
+  if (!topicCache[code]) topicCache[code] = getJSON(`${DATA}/q/${encodeURIComponent(code)}.json`).then(d => {
+    d.items.forEach(q => { q.c = code; q.k = 'mc'; q.pre = code; ITEM[q.id] = q; });
+    return d.items;
+  }).catch(e => { delete topicCache[code]; throw e; });
+  return topicCache[code];
+}
+async function loadExtra(kind) {
+  if (kind === 'ox' && OXD) return OXD;
+  if (kind === 'fill' && FILLD) return FILLD;
+  const d = await getJSON(`${DATA}/${kind}.json`);
+  d.items.forEach(q => { q.k = kind; q.pre = kind; ITEM[q.id] = q; });
+  if (kind === 'ox') OXD = d.items; else FILLD = d.items;
+  return d.items;
+}
+async function loadIds(ids) {   // 기록(체크·오답)에 있는 문항들을 불러오기
+  const codes = new Set(), kinds = new Set();
+  ids.forEach(id => { const k = kindOf(id); if (k === 'mc') codes.add(codeOf(id)); else if (k === 'ox' || k === 'fill') kinds.add(k); });
+  await Promise.all([...[...codes].filter(c => TOPIC[c]).map(loadTopic), ...[...kinds].map(loadExtra)]);
+  return ids.map(id => ITEM[id]).filter(Boolean);
+}
+function loadPack(prefix, k) {
+  const key = `${prefix}-${k}`;
+  if (!packCache[key]) packCache[key] = getJSON(`${DATA}/img/${encodeURIComponent(key)}.json`).catch(e => { delete packCache[key]; return {}; });
+  return packCache[key];
+}
+
+/* 문항 html 안의 그림·수식 채우기 */
+async function hydrate(root, items) {
+  renderMath(root);
+  const need = new Set();
+  items.forEach(q => (q.p || []).forEach(k => need.add(`${q.pre}|${k}`)));
+  const packs = await Promise.all([...need].map(s => { const [p, k] = s.split('|'); return loadPack(p, k); }));
+  const all = Object.assign({}, ...packs);
+  const imgs = [...root.querySelectorAll('img[data-img]')];
+  await Promise.all(imgs.map(img => new Promise(res => {
+    const src = all[img.dataset.img];
+    if (!src) { img.alt = '그림을 불러오지 못했어요'; return res(); }
+    img.onload = img.onerror = () => res();
+    img.src = src;
+  })));
+}
+function renderMath(root) {
+  const els = root.querySelectorAll('.eq:not([data-done])');
+  if (!els.length) return;
+  if (!window.katex) { window.addEventListener('katex-ready', () => renderMath(root), { once: true }); return; }
+  els.forEach(el => {
+    el.dataset.done = '1';
+    try { katex.render(el.dataset.tex, el, { throwOnError: true, strict: 'ignore' }); }
+    catch (e) { el.textContent = el.dataset.tex; el.classList.add('fail'); }
+  });
+}
+
+/* ---------------- 상태 ---------------- */
+let currentSubj = 'earth';
+let currentCat = 'practice';
+let currentScope = null;       // 'code' | '__star' | '__wrong' | 'unit:i' | 'sel'
+let list = [], page = 0, isRandom = false;
+const lastPage = {};
+const picked = {};             // 문항 id -> 고른 답 (이번 화면에서)
+let isLocked = false;
+
+/* ---------------- 공통 UI ---------------- */
+function toggleSidebar() {
+  if (window.innerWidth < 768) document.body.classList.toggle('sidebar-open');
+  else document.body.classList.toggle('sidebar-collapsed');
+}
+const closeSidebarMobile = () => document.body.classList.remove('sidebar-open');
+function setHeader(title, desc) { $('page-title').innerText = title; $('page-desc').innerText = desc; }
+function setAccent(cat) {
+  const c = CATEGORIES[cat]; if (!c) return;
+  document.documentElement.style.setProperty('--accent', c.color);
+  document.documentElement.style.setProperty('--accent-soft', c.soft);
+}
+function showModal(msg, locked = false) {
+  isLocked = locked; $('modal-msg').innerText = msg;
+  $('modal-btn').classList.toggle('hidden', locked);
+  $('modal').classList.remove('hidden');
+}
+function closeModal(force = false) { if (!isLocked || force) { isLocked = false; $('modal').classList.add('hidden'); } }
+const loadingHtml = (msg = '문제를 불러오는 중이에요…') => `<div class="bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400 fade-in">${msg}</div>`;
+const subj = () => CATALOG.subjects.find(s => s.id === currentSubj);
+const topicsOfSubj = () => subj().units.flatMap(u => u.topics);
+const countIn = (t, cat) => cat === 'ox' ? t.n.ox : cat === 'fill' ? t.n.fill : t.n.mc;
+
+/* ---------------- 사이드바 ---------------- */
+function renderSidebar() {
+  $('subj-tabs').innerHTML = CATALOG.subjects.map(s => {
+    const on = s.id === currentSubj;
+    return `<button onclick="changeSubject('${s.id}')" class="flex-1 px-1 py-1.5 rounded-lg text-[12px] font-bold border transition-colors ${on ? 'text-white border-transparent' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}" ${on ? 'style="background:#334155"' : ''}>${s.name}</button>`;
+  }).join('');
+  const cats = Object.entries(CATEGORIES).filter(([k]) => k === 'practice' || k === 'mock' || topicsOfSubj().some(t => countIn(t, k)));
+  const catTabs = $('cat-tabs');
+  catTabs.style.gridTemplateColumns = `repeat(${cats.length}, minmax(0, 1fr))`;
+  catTabs.innerHTML = cats.map(([k, c]) => {
+    const on = currentCat === k;
+    return `<button onclick="changeCategory('${k}')" class="py-2 rounded-lg text-xs font-bold leading-tight transition-colors ${on ? 'bg-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}" ${on ? `style="color:${c.color}"` : ''}>
+      <span class="block text-base mb-0.5">${c.icon}</span>${c.tab}</button>`;
+  }).join('');
+
+  if (currentCat === 'mock') {
+    $('unit-nav').innerHTML = `<p class="px-2 text-sm text-slate-500 leading-relaxed">오른쪽 화면에서 출제 범위를 골라 모의고사를 만들어 보세요.</p>`;
+    return;
+  }
+  let collect = '';
+  if (user) {
+    const kind = currentCat === 'practice' ? 'mc' : currentCat;
+    const nStar = [...starSet].filter(id => kindOf(id) === kind && isInSubj(id)).length;
+    const nWrong = [...wrongSet].filter(id => kindOf(id) === kind && isInSubj(id)).length;
+    const btn = (key, label, n, action) => {
+      const active = currentScope === key;
+      return `<button onclick="${action}" class="w-full flex items-center gap-2 text-left px-3 py-2.5 mb-2 rounded-xl border text-[13px] font-bold transition-colors ${active ? '' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}" ${active ? 'style="background:var(--accent-soft);color:var(--accent);border-color:transparent"' : ''}>
+        <span class="flex-1">${label}</span><span class="text-[11px] tabular-nums ${n ? 'text-slate-500' : 'text-slate-300'}">${n}</span></button>`;
+    };
+    collect = (currentCat === 'practice' ? btn('__star', '⭐ 체크한 문제', nStar, 'openCollection(\'__star\')') : '')
+      + btn('__wrong', currentCat === 'ox' ? '❌ 틀린 문장' : '❌ 오답 노트', nWrong, 'openCollection(\'__wrong\')')
+      + '<div class="mb-3"></div>';
+  }
+  $('unit-nav').innerHTML = collect + subj().units.map((u, ui) => {
+    const ts = u.topics.filter(t => countIn(t, currentCat));
+    if (!ts.length) return '';
+    const total = ts.reduce((s, t) => s + countIn(t, currentCat), 0);
+    const uActive = currentScope === 'unit:' + ui;
+    return `<div class="mb-5">
+      <button onclick="selectUnit(${ui})" class="w-full flex items-center gap-2 text-left px-2 py-1.5 mb-1 rounded-lg text-[13px] font-black ${uActive ? '' : 'text-slate-800 hover:bg-slate-50'}" ${uActive ? 'style="background:var(--accent-soft);color:var(--accent)"' : ''}>
+        <span class="flex-1">${u.name}</span><span class="text-[11px] font-bold tabular-nums text-slate-400">${total}</span></button>
+      ${ts.map(t => {
+        const active = currentScope === t.code, n = countIn(t, currentCat);
+        return `<button onclick="selectTopic('${t.code}')" class="w-full flex items-center gap-2 text-left pl-5 pr-3 py-2 rounded-lg text-[13px] font-bold transition-colors ${active ? '' : 'text-slate-600 hover:bg-slate-50'}" ${active ? 'style="background:var(--accent-soft);color:var(--accent)"' : ''}>
+          <span class="flex-1 leading-snug">${t.name}</span>
+          <span class="flex-shrink-0 text-[11px] tabular-nums ${n ? 'text-slate-500' : 'text-slate-300'}">${n}</span></button>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+}
+const isInSubj = id => { const t = TOPIC[codeOf(id)]; return t && t.subj === currentSubj; };
+
+window.changeSubject = function (s) {
+  currentSubj = s;
+  const okCat = currentCat === 'practice' || currentCat === 'mock' || topicsOfSubj().some(t => countIn(t, currentCat));
+  if (!okCat) currentCat = 'practice';
+  changeCategory(currentCat);
+};
+window.changeCategory = function (cat) {
+  currentCat = cat; currentScope = null; setAccent(cat);
+  if (cat === 'mock') return showMockIntro();
+  showWelcome();
+};
+
+function showWelcome() {
+  currentScope = null; renderSidebar();
+  const c = CATEGORIES[currentCat], ts = topicsOfSubj();
+  const total = ts.reduce((s, t) => s + countIn(t, currentCat), 0);
+  setHeader(`${subj().name} · ${c.title}`, '왼쪽 메뉴에서 단원이나 주제를 고르면 문제가 나와요.');
+  const tips = {
+    practice: ['보기를 누르면 바로 채점하고 해설을 보여 줘요.', '⭐ 별표를 누르면 나중에 모아 보고, PDF로 인쇄할 수 있어요.', '틀린 문제는 \'오답 노트\'에 자동으로 모여요.'],
+    ox: ['O / X 키보드로도 답할 수 있어요.', '틀린 문장은 \'틀린 문장\'에 저장돼요.'],
+    fill: ['답을 써서 확인하거나, 모범 답안과 비교해 스스로 채점해요.', '틀린 문제는 \'오답 노트\'에 모여요.'],
+  }[currentCat] || [];
+  content.innerHTML = `
+    <div class="fade-in text-center pt-12 md:pt-20">
+      <p class="text-5xl mb-5">${c.icon}</p>
+      <h3 class="text-2xl font-black text-slate-800 mb-1">${subj().name} ${c.title}</h3>
+      <p class="text-slate-500 mb-4">${total.toLocaleString()}문항</p>
+      ${tips.map(t => `<p class="text-slate-400 text-sm mt-1">${t}</p>`).join('')}
+      <button onclick="toggleSidebar()" class="mt-6 px-5 py-2.5 rounded-xl text-white font-bold" style="background:var(--accent)">단원 선택하기</button>
+    </div>`;
+  if (currentCat !== 'practice') rangePicker();
+}
+
+/* OX·빈칸: 범위 고르기 */
+function rangeTreeHtml(cat, name) {
+  return subj().units.map((u, ui) => {
+    const ts = u.topics.filter(t => countIn(t, cat));
+    if (!ts.length) return '';
+    return `<div class="bg-white rounded-xl border border-slate-200 p-4">
+      <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer mb-2">
+        <input type="checkbox" onchange="document.querySelectorAll('input[name=${name}][data-u=\\'${ui}\\']').forEach(c=>c.checked=this.checked)" class="w-4 h-4 accent-amber-700">${u.name}</label>
+      <div class="pl-6 space-y-1">${ts.map(t => `<label class="flex items-center gap-2 text-[13px] font-medium text-slate-600 cursor-pointer py-0.5">
+        <input type="checkbox" name="${name}" value="${t.code}" data-u="${ui}" class="w-4 h-4 accent-amber-700"><span class="flex-1">${t.name}</span>
+        <span class="text-[11px] text-slate-400 tabular-nums">${countIn(t, cat)}</span></label>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+const checkedCodes = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(c => c.value);
+function rangePicker() {
+  content.insertAdjacentHTML('beforeend', `
+    <div class="no-print bg-slate-100/70 rounded-3xl border border-slate-200 p-5 md:p-8 mt-10 fade-in text-left">
+      <fieldset class="mb-6"><legend class="font-bold text-slate-700 mb-3">풀 범위 고르기</legend>
+        <div class="grid gap-3 md:grid-cols-3">${rangeTreeHtml(currentCat, 'rng')}</div></fieldset>
+      <div class="flex justify-end"><button onclick="startRange()" class="px-7 py-3 rounded-xl text-white font-bold shadow-sm" style="background:var(--accent)">고른 범위로 시작</button></div>
+    </div>`);
+}
+window.startRange = async function () {
+  const codes = checkedCodes('rng');
+  if (!codes.length) return showModal('범위를 하나 이상 골라주세요.');
+  const items = (await loadExtra(currentCat)).filter(q => codes.includes(q.c));
+  currentScope = 'sel';
+  startQuiz(items, '고른 범위');
+};
+
+/* ---------------- 단원·주제 고르기 ---------------- */
+window.selectTopic = async function (code) {
+  currentScope = code; renderSidebar(); closeSidebarMobile();
+  const t = TOPIC[code];
+  if (currentCat === 'practice') {
+    setHeader(t.name, `${subj().name} · ${t.unit}`); content.innerHTML = loadingHtml();
+    try { openList(await loadTopic(code), code, t.name); } catch (e) { content.innerHTML = loadingHtml('문제 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+  } else {
+    const items = (await loadExtra(currentCat)).filter(q => q.c === code);
+    startQuiz(items, t.name);
+  }
+};
+window.selectUnit = async function (ui) {
+  const u = subj().units[ui];
+  currentScope = 'unit:' + ui; renderSidebar(); closeSidebarMobile();
+  if (currentCat === 'practice') {
+    setHeader(u.name, `${subj().name} · 단원 전체`); content.innerHTML = loadingHtml();
+    const arrs = await Promise.all(u.topics.map(t => loadTopic(t.code)));
+    openList(arrs.flat(), 'unit:' + ui, u.name);
+  } else {
+    const codes = u.topics.map(t => t.code);
+    startQuiz((await loadExtra(currentCat)).filter(q => codes.includes(q.c)), u.name);
+  }
+};
+window.openCollection = async function (key) {
+  currentScope = key; renderSidebar(); closeSidebarMobile();
+  const kind = currentCat === 'practice' ? 'mc' : currentCat;
+  const ids = [...(key === '__star' ? starSet : wrongSet)].filter(id => kindOf(id) === kind && isInSubj(id));
+  content.innerHTML = loadingHtml();
+  const items = await loadIds(ids);
+  const title = key === '__star' ? '⭐ 체크한 문제' : currentCat === 'ox' ? '❌ 틀린 문장' : '❌ 오답 노트';
+  if (currentCat === 'practice') openList(items, key, title);
+  else startQuiz(items, title);
+};
+
+/* ================= 문제풀기 (객관식·단답) ================= */
+let listKey = null, listTitle = '';
+function openList(items, key, title) {
+  listKey = key; listTitle = title;
+  list = items.slice(); isRandom = false;
+  page = Math.min(lastPage[key] || 0, Math.max(0, list.length - 1));
+  setHeader(title, `${subj().name} · ${CATEGORIES.practice.title} · ${list.length}문제`);
+  renderPage(); $('scroll-area').scrollTo({ top: 0 });
+}
+window.setSort = function (mode) {
+  isRandom = mode === 'random'; page = 0;
+  if (isRandom) shuffle(list); else list.sort((a, b) => ((TOPIC[a.c] || {}).ord - (TOPIC[b.c] || {}).ord) || (orderOf(a) - orderOf(b)));
+  renderPage();
+};
+const orderOf = q => { const m = q.id.match(/-mc(\d*)-(\d+)$/); return m ? (Number(m[1] || 0) * 100000 + Number(m[2])) : 0; };
+window.changePage = function (d) {
+  if (!list.length) return;
+  page = (page + d + list.length) % list.length;
+  lastPage[listKey] = page;
+  renderPage(); $('scroll-area').scrollTo({ top: 0, behavior: 'smooth' });
+};
+window.jumpTo = function (v) {
+  const n = parseInt(v, 10);
+  if (!n || n < 1 || n > list.length) return;
+  page = n - 1; lastPage[listKey] = page; renderPage();
+};
+
+function renderPage() {
+  const seg = (on, color) => on ? `bg-white shadow-sm font-bold" style="color:${color}` : 'text-slate-500 hover:text-slate-700';
+  const n = list.length;
+  const isStar = listKey === '__star';
+  if (!n) {
+    content.innerHTML = `<div class="bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500">${isStar ? '아직 체크한 문제가 없어요.<br><span class="text-sm text-slate-400">문제 옆의 ☆를 누르면 여기에 모여요.</span>' : listKey === '__wrong' ? '오답 노트가 비어 있어요. 👍' : '이 범위에는 아직 문제가 없어요.'}</div>`;
+    return;
+  }
+  const printBar = (isStar || listKey === '__wrong') ? `
+    <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-white p-2 md:p-3 rounded-2xl border border-slate-200 mb-4">
+      <span class="text-sm font-bold text-slate-600 px-1">${n}문제를 인쇄하거나 PDF로 저장할 수 있어요.</span>
+      <div class="flex gap-2">
+        <button onclick="printList('q')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[13px] font-bold whitespace-nowrap">문제지 <span class="hidden sm:inline">PDF </span>저장</button>
+        <button onclick="printList('a')" class="px-3 py-1.5 rounded-lg text-white text-[13px] font-bold whitespace-nowrap" style="background:var(--mock)">해설지 <span class="hidden sm:inline">PDF </span>저장</button>
+      </div>
+    </div>` : '';
+  content.innerHTML = printBar + `
+    <div class="no-print flex justify-between items-center gap-2 bg-white p-2 md:p-3 rounded-2xl border border-slate-200 mb-4 md:mb-6">
+      <div class="flex bg-slate-100 p-1 rounded-xl">
+        <button onclick="setSort('seq')" class="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm rounded-lg whitespace-nowrap ${seg(!isRandom, 'var(--accent)')}">순서대로</button>
+        <button onclick="setSort('random')" class="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm rounded-lg whitespace-nowrap ${seg(isRandom, 'var(--mock)')}">랜덤으로</button>
+      </div>
+      <div class="flex items-center gap-1.5 md:gap-3">
+        <button onclick="changePage(-1)" class="p-2 rounded-lg bg-slate-50 hover:bg-slate-100" aria-label="이전 문제">◀</button>
+        <span class="text-sm font-bold tabular-nums flex items-center gap-1">
+          <input value="${page + 1}" onchange="jumpTo(this.value)" inputmode="numeric" aria-label="문제 번호로 이동" class="w-12 text-center py-1 rounded-md border border-slate-200 bg-slate-50">
+          <span class="text-slate-400 font-normal">/ ${n}</span></span>
+        <button onclick="changePage(1)" class="p-2 rounded-lg bg-slate-50 hover:bg-slate-100" aria-label="다음 문제">▶</button>
+      </div>
+    </div>
+    <div id="cards"></div>
+    <div id="print-sheet" class="print-only"></div>`;
+  renderCard(list[page], $('cards'));
+}
+
+function choicesHtml(q, done) {
+  const sel = picked[q.id];
+  const ans = q.a;
+  const cls = i => !done ? '' : (i + 1 === ans ? 'ok' : (i + 1 === sel ? 'bad' : ''));
+  if (q.ch) {
+    const short = q.ch.every(c => stripTags(c).length <= 14 && !/<img|<table|q-box/.test(c));
+    return `<div class="${short ? 'grid grid-cols-2 sm:grid-cols-5' : 'grid'} gap-2 mt-5">${q.ch.map((c, i) => `
+      <button class="choice ${cls(i)}" onclick="pickChoice('${q.id}', ${i + 1})" ${done ? 'disabled' : ''}>
+        <span class="no">${CIRC[i]}</span><span class="qh flex-1 min-w-0">${c || '&nbsp;'}</span></button>`).join('')}</div>`;
+  }
+  if (ans) {   // 선지가 본문(표·그림)에 들어 있는 문제: 번호만 고르기
+    return `<div class="grid grid-cols-5 gap-2 mt-5">${CIRC.map((c, i) => `
+      <button class="choice justify-center ${cls(i)}" onclick="pickChoice('${q.id}', ${i + 1})" ${done ? 'disabled' : ''}><span class="no text-lg">${c}</span></button>`).join('')}</div>`;
+  }
+  return '';
+}
+function answerBlock(q) {
+  const ansTxt = q.k === 'mc' ? (q.at || (q.a ? CIRC[q.a - 1] : '')) : q.k === 'ox' ? q.a : (q.at || '');
+  return `
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
+      <span class="font-black" style="color:var(--accent)">정답 ${ansTxt && ansTxt !== '해설참조' ? ansTxt : (q.m ? '' : '<span class="text-slate-400 font-medium text-sm">(원본 자료에 정답이 없어요)</span>')}</span>
+      ${q.src ? `<span class="text-xs text-slate-400">${q.src}</span>` : ''}
+    </div>
+    ${q.m ? `<div class="rounded-xl bg-white border border-slate-200 p-3 mb-3"><p class="text-xs font-bold text-slate-400 mb-1">모범 답안</p><div class="qh">${q.m}</div></div>` : ''}
+    ${q.e ? `<div class="qh">${q.e}</div>` : (q.m ? '' : '<p class="text-sm text-slate-400">해설이 없는 문항이에요.</p>')}`;
+}
+
+function renderCard(q, target) {
+  const t = TOPIC[q.c];
+  const done = picked[q.id] != null;
+  const multiTopic = !(listKey && TOPIC[listKey]);
+  const pen = (mode, color, cls, name) => `<button onclick="setTool('${q.id}','${mode}','${color}',this)" data-tool="${q.id}" aria-label="${name}" class="${cls} ${color === '#111827' ? 'tool-active' : ''}"></button>`;
+  const isSa = !q.ch && !q.a;
+  target.innerHTML = `
+    <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden fade-in">
+      <div class="p-4 md:p-7">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-[13px] font-black text-slate-700 whitespace-nowrap">${page + 1}번</span>
+            ${multiTopic ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 truncate">${t ? t.name : ''}</span>` : ''}
+            ${isSa ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 text-sky-700">서답형</span>' : ''}
+            ${user ? `<button onclick="toggleStar('${q.id}')" id="star-${q.id}" aria-label="체크" title="체크해 두면 '체크한 문제'에서 모아 볼 수 있어요" class="w-9 h-9 -my-1 flex items-center justify-center rounded-lg text-2xl leading-none hover:bg-slate-50 ${starSet.has(q.id) ? 'text-amber-400' : 'text-slate-300'}">${starSet.has(q.id) ? '★' : '☆'}</button>` : ''}
+          </div>
+          <div class="draw-bar flex flex-nowrap justify-end items-center gap-1.5 whitespace-nowrap text-[11px]">
+            <div id="tools-${q.id}" class="hidden flex-nowrap items-center gap-2 bg-slate-100 px-2 py-1 rounded-lg">
+              ${pen('pen', '#111827', 'w-3.5 h-3.5 flex-shrink-0 rounded-full bg-gray-900', '검정 펜')}
+              ${pen('pen', '#ef4444', 'w-3.5 h-3.5 flex-shrink-0 rounded-full bg-red-500', '빨강 펜')}
+              ${pen('pen', '#3b82f6', 'w-3.5 h-3.5 flex-shrink-0 rounded-full bg-blue-500', '파랑 펜')}
+              <button onclick="toggleSize('${q.id}', this)" aria-label="펜 굵기" class="flex-shrink-0 w-6 h-5 flex items-center justify-center rounded bg-white border border-slate-200 text-slate-700">${sizeIcon(penSize)}</button>
+              <button onclick="setTool('${q.id}','eraser','',this)" data-tool="${q.id}" class="font-bold text-slate-600 px-1.5 py-0.5 rounded">지우개</button>
+              <button onclick="clearInk('${q.id}')" class="font-bold text-red-500 px-1.5 py-0.5 rounded hover:bg-red-50">모두 지우기</button>
+            </div>
+            <button onclick="toggleDraw('${q.id}')" id="drawbtn-${q.id}" class="flex-shrink-0 px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg font-bold border border-slate-200">✏️ 필기</button>
+          </div>
+        </div>
+        <div class="relative" id="qwrap-${q.id}">
+          <div class="qh text-[15px] md:text-base">${q.q}</div>
+          ${choicesHtml(q, done)}
+          <canvas id="cv-${q.id}" class="absolute inset-0 w-full h-full" style="pointer-events:none;touch-action:pinch-zoom"></canvas>
+        </div>
+        <div id="fb-${q.id}">${done ? feedbackHtml(q) : ''}</div>
+        <div class="no-print flex items-center justify-between gap-2 border-t border-slate-100 mt-5 pt-4">
+          <button onclick="changePage(-1)" class="${BTN} bg-white border-slate-200 text-slate-600">◀ 이전</button>
+          <button onclick="toggleAnswer('${q.id}')" id="ansbtn-${q.id}" class="${BTN} text-white border-transparent" style="background:var(--accent)">${done ? '해설 닫기' : (isSa ? '정답 보기' : '정답 및 해설')}</button>
+          <button onclick="changePage(1)" class="${BTN} bg-white border-slate-200 text-slate-600">다음 ▶</button>
+        </div>
+      </div>
+      <div id="ans-${q.id}" class="ans-area ${done ? '' : 'hidden'} border-t-2 border-dashed border-slate-200 bg-slate-50 p-5 md:p-7">${answerBlock(q)}</div>
+    </article>`;
+  hydrate(target, [q]).then(() => setupCanvas(q.id));
+}
+function feedbackHtml(q) {
+  const sel = picked[q.id];
+  if (!q.a) return '';
+  const ok = sel === q.a;
+  return `<div class="mt-4 rounded-xl px-4 py-3 fade-in ${ok ? 'bg-emerald-50' : 'bg-red-50'}">
+    <p class="font-black ${ok ? 'text-emerald-700' : 'text-red-600'}">${ok ? '정답이에요! 🎉' : `아쉬워요. 정답은 ${CIRC[q.a - 1]}이에요.`}</p></div>`;
+}
+window.pickChoice = function (id, n) {
+  const q = ITEM[id]; if (!q || picked[id] != null) return;
+  picked[id] = n;
+  if (!q.a) { const box = $(`ans-${id}`); if (box && box.classList.contains('hidden')) toggleAnswer(id); return; }
+  const ok = n === q.a;
+  if (user) {
+    ok ? wrongSet.delete(id) : wrongSet.add(id);
+    queueOp({ t: 'ox', sid: id, text: labelOf(q), correct: ok });
+    renderSidebar();
+  }
+  const ink0 = ink[id];
+  renderCard(q, $('cards'));
+  if (ink0) ink[id] = ink0;
+};
+window.toggleAnswer = function (id) {
+  const box = $(`ans-${id}`), btn = $(`ansbtn-${id}`);
+  const opening = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !opening);
+  if (opening) box.classList.add('fade-in');
+  btn.innerText = opening ? '해설 닫기' : '정답 및 해설';
+  btn.style.background = opening ? '#475569' : 'var(--accent)';
+};
+const labelOf = q => { const t = TOPIC[q.c]; return `${t ? t.name : q.c} · ${q.k === 'ox' ? 'OX' : q.k === 'fill' ? '빈칸·서답' : '문제'} ${q.n}번${q.src ? ' (' + q.src + ')' : ''}`; };
+
+/* ---------------- 필기 ---------------- */
+const ink = {}, pens = {};
+const PEN_WIDTH = { normal: 2.5, thin: 1.2 };
+let penSize = 'thin', penSeen = false;
+const sizeIcon = size => `<svg width="14" height="14" viewBox="0 0 14 14"><line x1="2" y1="12" x2="12" y2="2" stroke="currentColor" stroke-linecap="round" stroke-width="${size === 'thin' ? 1.2 : 3}"/></svg>`;
+window.toggleSize = function (id, el) { penSize = penSize === 'normal' ? 'thin' : 'normal'; if (pens[id]) pens[id].size = penSize; el.innerHTML = sizeIcon(penSize); };
+window.setupCanvas = function (id) {
+  const wrap = $(`qwrap-${id}`), cv = $(`cv-${id}`);
+  if (!wrap || !cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, wrap.offsetWidth * dpr); cv.height = Math.max(1, wrap.offsetHeight * dpr);
+  const ctx = cv.getContext('2d'); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const st = pens[id] = { ctx, drawing: false, color: '#111827', mode: 'pen', size: penSize, last: null };
+  const restore = () => { ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height); if (ink[id]) { const s = new Image(); s.onload = () => ctx.drawImage(s, 0, 0, cv.width, cv.height); s.src = ink[id]; } };
+  restore();
+  if (cv.dataset.ready) return;
+  cv.dataset.ready = '1';
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
+  const touching = new Set();
+  const abort = () => { if (st.drawing) { st.drawing = false; st.pid = null; restore(); } };
+  cv.addEventListener('pointerdown', e => {
+    if (cv.style.pointerEvents !== 'auto') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType === 'pen') penSeen = true;
+    if (e.pointerType === 'touch') { touching.add(e.pointerId); if (touching.size > 1) return abort(); if (penSeen) return; }
+    if (st.drawing) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    st.drawing = true; st.pid = e.pointerId; st.last = pos(e);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!st.drawing || e.pointerId !== st.pid) return;
+    e.preventDefault();
+    const p = pos(e), scale = cv.width / cv.getBoundingClientRect().width;
+    ctx.globalCompositeOperation = st.mode === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = st.mode === 'eraser' ? '#000' : st.color;
+    ctx.lineWidth = scale * (st.mode === 'eraser' ? 24 : PEN_WIDTH[st.size]);
+    ctx.beginPath(); ctx.moveTo(st.last.x, st.last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    st.last = p;
+  });
+  const end = e => {
+    touching.delete(e.pointerId);
+    if (!st.drawing || e.pointerId !== st.pid) return;
+    if (e.type === 'pointercancel') return abort();
+    st.drawing = false; st.pid = null; ink[id] = cv.toDataURL();
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => cv.addEventListener(ev, end));
+};
+window.toggleDraw = function (id) {
+  const cv = $(`cv-${id}`), btn = $(`drawbtn-${id}`), tools = $(`tools-${id}`);
+  const on = cv.style.pointerEvents !== 'auto';
+  if (on) setupCanvas(id);
+  cv.style.pointerEvents = on ? 'auto' : 'none';
+  tools.classList.toggle('hidden', !on); tools.classList.toggle('flex', on);
+  btn.innerText = on ? '필기 끄기' : '✏️ 필기';
+  btn.style.background = on ? 'var(--accent-soft)' : ''; btn.style.color = on ? 'var(--accent)' : '';
+};
+window.setTool = function (id, mode, color, el) {
+  const st = pens[id]; if (!st) return;
+  st.mode = mode; if (color) st.color = color;
+  document.querySelectorAll(`[data-tool="${id}"]`).forEach(b => b.classList.remove('tool-active'));
+  el.classList.add('tool-active');
+};
+window.clearInk = function (id) { const cv = $(`cv-${id}`); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); delete ink[id]; };
+
+/* ================= OX 퀴즈 · 빈칸·서답 (한 문장씩 풀기) ================= */
+let quiz = { items: [], idx: 0, right: 0, wrong: [], answered: null, typed: '', title: '', random: false, src: [] };
+function startQuiz(items, title) {
+  quiz = { ...quiz, src: items.slice(), items: quiz.random ? shuffle(items.slice()) : items.slice(), idx: 0, right: 0, wrong: [], answered: null, typed: '', title };
+  setHeader(title, `${subj().name} · ${CATEGORIES[currentCat].title} · ${items.length}문항`);
+  renderSidebar(); renderQuiz(); closeSidebarMobile();
+  $('scroll-area').scrollTo({ top: 0 });
+}
+window.setQuizSort = function (mode) { quiz.random = mode === 'random'; startQuiz(quiz.src, quiz.title); };
+window.retryQuiz = function (onlyWrong) { startQuiz(onlyWrong ? quiz.wrong : quiz.src, quiz.title); };
+
+function normAns(s) { return squash(stripTags(s)).replace(/[㉠-㉯ⓐ-ⓩ()（）\[\].,·:;'"“”‘’]/g, '').toLowerCase(); }
+function levenshtein(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] : 1 + Math.min(prev[j - 1], prev[j], cur[j - 1]); prev = cur; }
+  return prev[n];
+}
+function gradeFill(q, typed) {   // 정답이 여러 칸(쉼표로 구분)이면 모든 칸이 들어 있어야 정답
+  const parts = (q.at || '').split(/[,，]/).map(p => p.replace(/^\s*[㉠-㉯ⓐ-ⓩ⑴-⑽A-Z]\s*[:.)]?\s*/, '')).map(normAns).filter(Boolean);
+  const t = normAns(typed);
+  if (!parts.length || !t) return false;
+  return parts.every(p => {
+    const alts = p.split('/').filter(Boolean);
+    return alts.some(a => t.includes(a) || (parts.length === 1 && a.length >= 4 && levenshtein(a, t) <= 1));
+  });
+}
+const fillIsShort = q => q.at && q.at !== '해설참조' && !q.m && stripTags(q.at).length <= 40;
+
+function quizRecord(it, ok) {
+  if (ok) quiz.right++; else quiz.wrong.push(it);
+  if (user) {
+    ok ? wrongSet.delete(it.id) : wrongSet.add(it.id);
+    queueOp({ t: 'ox', sid: it.id, text: labelOf(it), correct: ok });
+    renderSidebar();
+  }
+}
+window.answerOx = function (choice) {
+  const it = quiz.items[quiz.idx];
+  if (currentCat !== 'ox' || !it || quiz.answered !== null) return;
+  quiz.answered = choice;
+  quizRecord(it, choice === it.a);
+  renderQuiz();
+};
+window.checkFill = function () {
+  const it = quiz.items[quiz.idx]; if (!it || quiz.answered !== null) return;
+  const inp = $('fill-input'); quiz.typed = inp ? inp.value : '';
+  if (fillIsShort(it)) { const ok = gradeFill(it, quiz.typed); quiz.answered = ok ? 'right' : 'wrong'; quizRecord(it, ok); }
+  else quiz.answered = 'reveal';
+  renderQuiz();
+};
+window.selfGrade = function (ok) {
+  const it = quiz.items[quiz.idx]; if (!it || quiz.answered !== 'reveal') return;
+  quiz.answered = ok ? 'right' : 'wrong'; quizRecord(it, ok); renderQuiz();
+};
+window.overrideFill = function () {   // 자동 채점이 틀렸다고 했지만 맞게 쓴 경우
+  const it = quiz.items[quiz.idx]; if (!it || quiz.answered !== 'wrong') return;
+  quiz.wrong = quiz.wrong.filter(w => w !== it); quiz.right++; quiz.answered = 'right';
+  if (user) { wrongSet.delete(it.id); queueOp({ t: 'ox', sid: it.id, text: labelOf(it), correct: true }); renderSidebar(); }
+  renderQuiz();
+};
+window.nextQuiz = function () {
+  if (quiz.answered === null || quiz.answered === 'reveal') return;
+  quiz.idx++; quiz.answered = null; quiz.typed = '';
+  renderQuiz(); $('scroll-area').scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+function renderQuiz() {
+  const n = quiz.items.length, isOx = currentCat === 'ox';
+  if (!n) {
+    content.innerHTML = `<div class="bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500">${currentScope === '__wrong' ? '틀린 문항이 없어요. 👍' : '이 범위에는 아직 문항이 없어요.'}</div>`;
+    return;
+  }
+  const seg = (on, color) => on ? `bg-white shadow-sm font-bold" style="color:${color}` : 'text-slate-500 hover:text-slate-700';
+  const bar = `
+    <div class="flex justify-between items-center gap-2 bg-white p-2 md:p-3 rounded-2xl border border-slate-200 mb-4 md:mb-6">
+      <div class="flex bg-slate-100 p-1 rounded-xl">
+        <button onclick="setQuizSort('seq')" class="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm rounded-lg whitespace-nowrap ${seg(!quiz.random, 'var(--accent)')}">순서대로</button>
+        <button onclick="setQuizSort('random')" class="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm rounded-lg whitespace-nowrap ${seg(quiz.random, 'var(--mock)')}">랜덤으로</button>
+      </div>
+      <div class="text-sm font-bold tabular-nums pr-2">${Math.min(quiz.idx + 1, n)} <span class="text-slate-400 font-normal">/ ${n}</span></div>
+    </div>
+    <div class="h-1.5 bg-slate-200 rounded-full mb-5 overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${quiz.idx / n * 100}%;background:var(--accent)"></div></div>`;
+
+  if (quiz.idx >= n) {
+    const pct = Math.round(quiz.right / n * 100);
+    content.innerHTML = bar + `
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 fade-in text-center">
+        <p class="text-5xl mb-3">${pct >= 90 ? '🏆' : pct >= 70 ? '👍' : '💪'}</p>
+        <h3 class="text-2xl font-black text-slate-800">${n}문항 중 ${quiz.right}개 맞혔어요</h3>
+        <p class="text-slate-500 mt-1">정답률 ${pct}%</p>
+        <div class="flex justify-center flex-wrap gap-2 mt-6">
+          ${quiz.wrong.length ? `<button onclick="retryQuiz(true)" class="${BTN} text-white border-transparent" style="background:var(--accent)">틀린 것만 다시</button>` : ''}
+          <button onclick="retryQuiz(false)" class="${BTN} bg-white border-slate-200 text-slate-600">처음부터 다시</button>
+        </div>
+      </div>
+      ${quiz.wrong.length ? `<h4 class="font-bold text-slate-700 mt-8 mb-3">틀린 문항 ${quiz.wrong.length}개</h4>
+      <div id="wrong-list" class="space-y-3">${quiz.wrong.map(w => `
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <div class="qh">${w.q}</div>
+          <p class="text-sm mt-2 font-bold" style="color:var(--accent)">정답 ${isOx ? w.a : (w.at === '해설참조' ? '' : w.at || '')}</p>
+          ${w.m ? `<div class="qh text-sm mt-1">${w.m}</div>` : ''}
+        </div>`).join('')}</div>` : ''}`;
+    hydrate(content, quiz.wrong);
+    return;
+  }
+
+  const it = quiz.items[quiz.idx], a = quiz.answered;
+  const t = TOPIC[it.c];
+  const showTopic = !TOPIC[currentScope];
+  let body = '';
+  if (isOx) {
+    const oxBtn = (val, base) => {
+      let cls = `${base} bg-white`;
+      if (a !== null) cls = val === it.a ? 'border-emerald-500 bg-emerald-50 text-emerald-600' : val === a ? 'border-red-400 bg-red-50 text-red-500' : 'border-slate-200 bg-white text-slate-300';
+      return `<button onclick="answerOx('${val}')" ${a !== null ? 'disabled' : ''} class="h-24 md:h-28 rounded-2xl border-2 text-5xl md:text-6xl font-black transition-colors ${cls}">${val}</button>`;
+    };
+    body = `<div class="qh text-lg md:text-xl font-bold">${it.q}</div>
+      <div class="grid grid-cols-2 gap-3 mt-6">${oxBtn('O', 'border-blue-200 text-blue-500 hover:bg-blue-50')}${oxBtn('X', 'border-red-200 text-red-500 hover:bg-red-50')}</div>
+      ${a !== null ? `<div class="mt-5 rounded-xl p-4 fade-in ${a === it.a ? 'bg-emerald-50' : 'bg-red-50'}">
+        <p class="font-black ${a === it.a ? 'text-emerald-700' : 'text-red-600'}">${a === it.a ? '정답이에요!' : `아쉬워요, 정답은 ${it.a}예요`}</p>
+        ${it.e ? `<div class="qh text-sm mt-1.5">${it.e}</div>` : ''}
+        ${it.src ? `<p class="text-xs text-slate-400 mt-1">${it.src}</p>` : ''}</div>` : ''}`;
+  } else {
+    const short = fillIsShort(it);
+    body = `<div class="qh text-[15px] md:text-base">${it.q}</div>
+      ${a === null ? `
+        <div class="mt-5">
+          ${short ? `<input id="fill-input" autocomplete="off" placeholder="답을 입력하세요" onkeydown="if(event.key==='Enter'){event.preventDefault();checkFill()}" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-base focus:border-[color:var(--accent)]">`
+                  : `<textarea id="fill-input" rows="4" placeholder="답을 써 보세요 (쓰지 않고 바로 정답을 봐도 돼요)" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-50 text-base"></textarea>`}
+          <div class="mt-3"><button onclick="checkFill()" class="${BTN} text-white border-transparent" style="background:var(--accent)">${short ? '확인' : '정답 보기'}</button></div>
+        </div>` : `
+        ${quiz.typed.trim() ? `<div class="mt-4 rounded-xl p-3 bg-white border border-slate-200"><p class="text-xs font-bold text-slate-400 mb-1">내가 쓴 답</p><p class="text-sm text-slate-700 whitespace-pre-wrap">${quiz.typed.replace(/</g, '&lt;')}</p></div>` : ''}
+        <div class="mt-4 rounded-xl p-4 bg-slate-50 border border-slate-200 ans-area">${answerBlock(it)}</div>
+        ${a === 'reveal' ? `<div class="mt-4"><p class="text-sm font-bold text-slate-600 mb-2">모범 답안과 비교해서 스스로 채점해 보세요.</p>
+          <div class="grid grid-cols-2 gap-3">
+            <button onclick="selfGrade(true)" class="h-14 rounded-2xl border-2 border-emerald-200 text-emerald-600 font-black hover:bg-emerald-50">맞았어요</button>
+            <button onclick="selfGrade(false)" class="h-14 rounded-2xl border-2 border-red-200 text-red-500 font-black hover:bg-red-50">아쉬워요</button>
+          </div></div>`
+        : `<div class="mt-4 rounded-xl px-4 py-3 fade-in ${a === 'right' ? 'bg-emerald-50' : 'bg-red-50'} flex items-center justify-between gap-2">
+            <p class="font-black ${a === 'right' ? 'text-emerald-700' : 'text-red-600'}">${a === 'right' ? '정답이에요!' : '아쉬워요. 오답 노트에 넣었어요.'}</p>
+            ${a === 'wrong' && short ? '<button onclick="overrideFill()" class="text-xs font-bold text-slate-500 underline">맞게 썼어요</button>' : ''}</div>`}`}`;
+  }
+  const doneStep = a !== null && a !== 'reveal';
+  content.innerHTML = bar + `
+    <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-8 fade-in">
+      ${showTopic && t ? `<p class="text-xs font-bold mb-3" style="color:var(--accent)">${t.name}</p>` : ''}
+      ${body}
+      <div class="flex items-center justify-between gap-2 border-t border-slate-100 mt-5 pt-4">
+        <span class="text-sm text-slate-500">맞힘 <b class="text-emerald-600">${quiz.right}</b> · 틀림 <b class="text-red-500">${quiz.wrong.length}</b></span>
+        <button onclick="nextQuiz()" ${doneStep ? '' : 'disabled'} class="${BTN} text-white border-transparent" style="background:var(--accent)">${quiz.idx + 1 >= n ? '결과 보기' : '다음 ▶'}</button>
+      </div>
+    </article>`;
+  hydrate(content, [it]);
+  if (a === null && $('fill-input')) setTimeout(() => $('fill-input') && $('fill-input').focus({ preventScroll: true }), 30);
+}
+
+/* ================= 모의고사 ================= */
+let mockPicked = [];
+function showMockIntro() {
+  currentCat = 'mock'; currentScope = null; mockPicked = []; setAccent('mock'); renderSidebar(); closeSidebarMobile();
+  setHeader(`${subj().name} · 모의고사 만들기`, '범위를 고르면 객관식 문제를 무작위로 뽑아 화면에서 풀거나 PDF로 저장해요.');
+  content.innerHTML = `
+    <div class="no-print bg-slate-100/70 rounded-3xl border border-slate-200 p-5 md:p-8 fade-in">
+      <fieldset class="mb-6">
+        <legend class="font-bold text-slate-700 mb-3">출제 범위</legend>
+        <div class="grid gap-3 md:grid-cols-3">${rangeTreeHtml('practice', 'mock-unit')}</div>
+      </fieldset>
+      <div class="flex flex-wrap items-center justify-end gap-3">
+        <label class="flex items-center gap-2 text-sm font-bold text-slate-700">문제 수
+          <select id="mock-count" class="p-2 text-sm border border-slate-200 rounded-lg bg-white">
+            <option value="10">10문제</option><option value="20" selected>20문제</option><option value="25">25문제</option><option value="30">30문제</option>
+          </select></label>
+        <button onclick="startMock()" class="px-5 py-2.5 text-sm rounded-lg text-white font-bold shadow-sm" style="background:var(--mock)">문제 뽑기</button>
+      </div>
+    </div>
+    <div id="mock-result"></div>
+    <div id="print-sheet" class="print-only"></div>`;
+}
+window.startMock = async function () {
+  const codes = checkedCodes('mock-unit');
+  const want = Number($('mock-count').value);
+  if (!codes.length) return showModal('출제 범위를 하나 이상 골라주세요.');
+  showModal('문제를 뽑는 중이에요…', true);
+  try {
+    const arrs = await Promise.all(codes.map(loadTopic));
+    const pool = arrs.flat().filter(q => q.ch && q.a);   // 선지·정답이 온전한 객관식만
+    if (!pool.length) { closeModal(true); return showModal('고른 범위에 출제할 객관식 문제가 없어요.'); }
+    const order = Object.fromEntries(codes.map((c, i) => [c, i]));
+    mockPicked = shuffle(pool.slice()).slice(0, want).sort((a, b) => order[a.c] - order[b.c]);
+    closeModal(true);
+    renderMockResult(pool.length < want);
+    setTimeout(() => $('mock-result').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  } catch (e) { closeModal(true); showModal('문제 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+};
+function renderMockResult(short) {
+  const n = mockPicked.length;
+  $('mock-result').innerHTML = `
+    <div class="no-print mt-6 bg-white rounded-3xl border border-slate-200 p-5 md:p-8 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 mb-5">
+        <div class="flex-1">
+          <h3 class="text-xl font-black text-slate-800">${n}문제를 뽑았어요</h3>
+          ${short ? `<p class="text-sm text-amber-700 mt-1">범위 안의 문제가 ${n}개뿐이라 ${n}문제만 뽑았어요.</p>` : ''}
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">인쇄 창이 열리면 대상을 <b>PDF로 저장</b>으로 고르세요.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:flex gap-2 flex-shrink-0">
+          <button onclick="startMock()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 text-[13px] font-bold whitespace-nowrap">다시 뽑기</button>
+          <button onclick="solveMock()" class="px-3 py-1.5 rounded-lg text-white text-[13px] font-bold whitespace-nowrap" style="background:#0f766e">화면에서 풀기</button>
+          <button onclick="printItems(mockPicked, 'q', '모의고사')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[13px] font-bold whitespace-nowrap">문제지 PDF</button>
+          <button onclick="printItems(mockPicked, 'a', '모의고사')" class="px-3 py-1.5 rounded-lg text-white text-[13px] font-bold whitespace-nowrap" style="background:var(--mock)">해설지 PDF</button>
+        </div>
+      </div>
+      <ol class="space-y-1.5 text-sm">${mockPicked.map((q, i) => `
+        <li class="flex gap-2 items-baseline"><b class="w-7 flex-shrink-0 text-right">${i + 1}.</b>
+          <span class="text-slate-600 truncate flex-1 min-w-0">${stripTags(q.q).slice(0, 80)}</span>
+          <span class="text-[11px] text-slate-400 flex-shrink-0">${TOPIC[q.c].name}</span></li>`).join('')}</ol>
+    </div>`;
+}
+window.solveMock = function () {
+  currentCat = 'practice'; setAccent('practice');
+  mockPicked.forEach(q => delete picked[q.id]);
+  currentScope = 'mock'; renderSidebar();
+  openList(mockPicked, 'mock', '모의고사 풀기');
+};
+
+/* 인쇄 (문제지·해설지) */
+function sheetHtml(items, type, title) {
+  const today = new Date().toLocaleDateString('ko-KR');
+  const head = `<div class="sheet-head"><div><h1>${title}${type === 'a' ? ' 해설' : ''}</h1><p>${SITE_TITLE} · ${subj().name} · ${items.length}문항 · ${today}</p></div><p>${type === 'q' ? '이름 ______________' : ''}</p></div>`;
+  if (type === 'q') {
+    return head + `<div class="sheet-cols">${items.map((q, i) => {
+      const long = q.ch && q.ch.some(c => stripTags(c).length > 14 || /<img|<table/.test(c));
+      return `<section class="sheet-item"><div class="qh"><span class="sheet-num">${i + 1}.</span>${q.q.replace(/^<div class="p[^"]*">/, '<div class="p" style="display:inline">')}</div>
+        ${q.ch ? `<div class="sheet-ch ${long ? 'long' : ''}">${q.ch.map((c, k) => `<div class="qh">${CIRC[k]} ${c}</div>`).join('')}</div>` : ''}</section>`;
+    }).join('')}</div>`;
+  }
+  const rows = [];
+  for (let i = 0; i < items.length; i += 10) rows.push(items.slice(i, i + 10));
+  return head + `<table class="ans-table">${rows.map((r, ri) => `<tr>${r.map((q, k) => `<td><b>${ri * 10 + k + 1}</b></td>`).join('')}</tr><tr>${r.map(q => `<td>${q.a ? CIRC[q.a - 1] : (q.at || '-')}</td>`).join('')}</tr>`).join('')}</table>
+    <div class="sheet-cols">${items.map((q, i) => `<section class="sheet-item"><div class="qh"><span class="sheet-num">${i + 1}.</span> <b>정답 ${q.a ? CIRC[q.a - 1] : (q.at || '')}</b>${q.src ? ` <span style="color:#666;font-size:8pt">[${q.src}]</span>` : ''}</div>${q.m ? `<div class="qh">${q.m}</div>` : ''}<div class="qh">${q.e || ''}</div></section>`).join('')}</div>`;
+}
+window.printItems = async function (items, type, title) {
+  if (!items.length) return;
+  const sheet = $('print-sheet'); if (!sheet) return;
+  showModal('PDF를 준비하는 중이에요…', true);
+  sheet.innerHTML = `<div id="print-${type}">${sheetHtml(items, type, title)}</div>`;
+  await hydrate(sheet, items);
+  closeModal(true);
+  document.body.classList.remove('print-q', 'print-a');
+  document.body.classList.add(`print-${type}`);
+  const oldTitle = document.title;
+  document.title = `${SUBJECT} ${title}_${type === 'q' ? '문제지' : '해설지'}_${new Date().toISOString().slice(0, 10)}`;
+  const cleanup = () => { document.body.classList.remove('print-q', 'print-a'); document.title = oldTitle; window.removeEventListener('afterprint', cleanup); };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+};
+window.printList = function (type) { printItems(list, type, listKey === '__star' ? '체크한 문제' : '오답 노트'); };
+
+/* ================= 로그인 · 기록 연동 (기존 Apps Script 그대로) =================
+   - 체크(별표): { t:'check', key: 문항ID, on, label }
+   - 채점 기록  : { t:'ox', sid: 문항ID, text: 설명, correct }  → 틀리면 '오답 노트'에 모임  */
+let user = null;
+let starSet = new Set();
+let wrongSet = new Set();
+let pendingOps = [], inFlight = 0, syncTimer = null, syncState = 'saved', lastLoad = 0;
+const LS_USER = `sj_user_${SUBJECT}`;
+const LS_DATA = `sj_data_${SUBJECT}`, LS_OPS = `sj_ops_${SUBJECT}`;
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+async function api(action, extra = {}, keepalive = false) {
+  const res = await fetch(API_URL, {
+    method: 'POST', keepalive,
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, subject: SUBJECT, id: user.id, pw: user.pw, ...extra }),
+  });
+  return res.json();
+}
+function applyState(r) {
+  starSet = new Set(r.checks || []); wrongSet = new Set(r.oxWrong || []);
+  pendingOps.forEach(o => {
+    if (o.t === 'check') o.on ? starSet.add(o.key) : starSet.delete(o.key);
+    if (o.t === 'ox') o.correct ? wrongSet.delete(o.sid) : wrongSet.add(o.sid);
+  });
+  lsSet(LS_DATA, { id: user.id, checks: [...starSet], oxWrong: [...wrongSet] });
+  lastLoad = Date.now();
+}
+function makeSparkles() {
+  const box = $('sparkles'); if (box.childElementCount) return;
+  const colors = ['#a3e635', '#38bdf8', '#facc15', '#84cc16', '#7dd3fc'];
+  let html = '';
+  for (let i = 0; i < 22; i++) {
+    const size = 8 + Math.random() * 18, c = colors[i % colors.length];
+    html += `<svg class="sparkle" width="${size}" height="${size}" viewBox="0 0 24 24" style="left:${Math.random() * 96}%;top:${Math.random() * 94}%;--d:${2.5 + Math.random() * 3}s;--delay:${-Math.random() * 5}s"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" fill="${c}"/></svg>`;
+  }
+  box.innerHTML = html;
+}
+function showLogin(msg = '') {
+  makeSparkles();
+  $('login').classList.remove('hidden');
+  $('login-err').innerText = msg;
+  const saved = lsGet(LS_USER);
+  $('login-id').value = saved ? saved.id : '';
+  $('login-pw').value = '';
+  setTimeout(() => $(saved ? 'login-pw' : 'login-id').focus(), 50);
+}
+window.doLogin = async function () {
+  const id = $('login-id').value.trim(), pw = $('login-pw').value.trim();
+  if (!id || !pw) { $('login-err').innerText = '학번과 비밀번호를 모두 입력해 주세요.'; return; }
+  const btn = $('login-btn'); btn.disabled = true; btn.innerText = '확인 중…'; $('login-err').innerText = '';
+  user = { id, pw };
+  try {
+    const r = await api('login');
+    if (!r.ok) throw new Error(r.error || '로그인에 실패했어요.');
+    user.name = r.name; lsSet(LS_USER, user);
+    const ops = lsGet(LS_OPS);
+    pendingOps = ops && ops.id === id ? ops.list : [];
+    applyState(r);
+    $('login').classList.add('hidden');
+    renderUserBox(); showWelcome();
+    if (pendingOps.length) scheduleFlush();
+  } catch (e) {
+    user = null;
+    $('login-err').innerText = e.message.includes('fetch') ? '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.' : e.message;
+  } finally { btn.disabled = false; btn.innerText = '로그인'; }
+};
+window.doLogout = async function () {
+  if (pendingOps.length) {
+    await flushOps();
+    if (pendingOps.length && !confirm('아직 저장되지 않은 기록이 있어요. 그래도 로그아웃할까요?')) return;
+  }
+  forceLogout('');
+};
+function forceLogout(msg) {
+  lsSet(LS_USER, null); lsSet(LS_DATA, null); lsSet(LS_OPS, null);
+  user = null; starSet = new Set(); wrongSet = new Set(); pendingOps = [];
+  renderUserBox(); showWelcome(); showLogin(msg);
+}
+function queueOp(op) {
+  if (op.t === 'check') {
+    const i = pendingOps.findIndex((o, k) => k >= inFlight && o.t === 'check' && o.key === op.key);
+    if (i >= 0) pendingOps.splice(i, 1);
+  }
+  pendingOps.push(op);
+  lsSet(LS_OPS, { id: user.id, list: pendingOps });
+  setSync('saving'); scheduleFlush();
+}
+function scheduleFlush(ms = 1500) { clearTimeout(syncTimer); syncTimer = setTimeout(flushOps, ms); }
+async function flushOps(keepalive = false) {
+  if (!user || !API_URL || !pendingOps.length || inFlight) return;
+  const batch = pendingOps.slice(); inFlight = batch.length; setSync('saving');
+  try {
+    const r = await api('sync', { ops: batch }, keepalive);
+    if (!r.ok) { if (r.code === 'auth') { inFlight = 0; return forceLogout(r.error); } throw new Error(r.error); }
+    pendingOps = pendingOps.slice(batch.length);
+    lsSet(LS_OPS, { id: user.id, list: pendingOps });
+    lsSet(LS_DATA, { id: user.id, checks: [...starSet], oxWrong: [...wrongSet] });
+    setSync(pendingOps.length ? 'saving' : 'saved');
+  } catch (e) { setSync('error'); inFlight = 0; scheduleFlush(10000); return; }
+  inFlight = 0;
+  if (pendingOps.length) scheduleFlush(300);
+}
+function setSync(state) { syncState = state; renderUserBox(); }
+function renderUserBox() {
+  const box = $('user-box');
+  if (!user) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const st = { saving: '<span class="text-slate-400">저장 중…</span>', saved: '<span class="text-emerald-600">저장됨</span>', error: '<span class="text-red-500">저장 실패 · 다시 시도 중</span>' }[syncState];
+  box.innerHTML = `<div class="flex items-center gap-2">
+      <div class="flex-1 min-w-0"><b class="text-slate-800">${user.name || user.id}</b> <span class="text-slate-400 text-xs">${user.id}</span><div class="text-xs mt-0.5">${st}</div></div>
+      <button onclick="doLogout()" class="flex-shrink-0 px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-500 hover:bg-slate-50">로그아웃</button></div>`;
+}
+window.toggleStar = function (id) {
+  const q = ITEM[id]; if (!q || !user) return;
+  const on = !starSet.has(id);
+  on ? starSet.add(id) : starSet.delete(id);
+  const btn = $(`star-${id}`);
+  if (btn) { btn.innerText = on ? '★' : '☆'; btn.classList.toggle('text-amber-400', on); btn.classList.toggle('text-slate-300', !on); }
+  queueOp({ t: 'check', key: id, on, label: labelOf(q) });
+  renderSidebar();
+};
+async function startSession() {
+  if (!API_URL) return;
+  const saved = lsGet(LS_USER);
+  if (!saved || !saved.pw) return showLogin();
+  user = saved;
+  const ops = lsGet(LS_OPS), data = lsGet(LS_DATA);
+  pendingOps = ops && ops.id === user.id ? ops.list : [];
+  if (data && data.id === user.id) { starSet = new Set(data.checks); wrongSet = new Set(data.oxWrong); }
+  renderUserBox(); renderSidebar();
+  refreshState();
+  if (pendingOps.length) scheduleFlush(500);
+}
+async function refreshState() {
+  if (!user || inFlight) return;
+  try {
+    const r = await api('load');
+    if (!r.ok) { if (r.code === 'auth') forceLogout(r.error); return; }
+    user.name = r.name; lsSet(LS_USER, user);
+    applyState(r); renderUserBox(); renderSidebar();
+  } catch (e) { /* 오프라인이면 저장된 기록으로 계속 */ }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!user) return;
+  if (document.visibilityState === 'hidden') flushOps(true);
+  else if (Date.now() - lastLoad > 60000 && !pendingOps.length) refreshState();
+});
+
+/* ---------------- 시작 ---------------- */
+async function init() {
+  document.body.classList.add('sidebar-collapsed');
+  setAccent(currentCat);
+  try {
+    CATALOG = await getJSON(`${DATA}/catalog.json`);
+    CATALOG.subjects.forEach(s => s.units.forEach(u => u.topics.forEach(t => { TOPIC[t.code] = { ...t, unit: u.name, subj: s.id, ord: Object.keys(TOPIC).length }; })));
+    showWelcome();
+    startSession();
+  } catch (e) {
+    content.innerHTML = '';
+    showModal(location.protocol === 'file:'
+      ? '파일을 더블클릭해서 열면 문제를 불러올 수 없어요.\nGitHub Pages 주소나 VS Code Live Server로 열어 주세요.'
+      : '문제 목록(data/catalog.json)을 찾을 수 없어요.\ndata 폴더를 함께 올렸는지 확인해 주세요.');
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, textarea')) return;
+  if (!$('modal').classList.contains('hidden')) return;
+  if (currentCat === 'ox' && quiz.items.length) {
+    const k = e.key.toLowerCase();
+    if (k === 'o' || k === 'ㅐ') answerOx('O');
+    else if (k === 'x' || k === 'ㅌ') answerOx('X');
+    else if (k === 'enter' || k === 'arrowright') nextQuiz();
+    return;
+  }
+  if (currentCat === 'fill') { if (e.key === 'Enter') nextQuiz(); return; }
+  if (currentCat === 'practice' && list.length && $('cards')) {
+    if (e.key === 'ArrowLeft') changePage(-1);
+    if (e.key === 'ArrowRight') changePage(1);
+    if (/^[1-5]$/.test(e.key)) pickChoice(list[page].id, Number(e.key));
+  }
+});
+init();
+</script>
+</body>
+</html>
