@@ -153,7 +153,7 @@
 /* ============================================================
    ① 기본 설정
    ============================================================ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwnns5UQU0m_Je-oi2K9QAMPmBXxhKw_6vThBSLG0HjBdG4uoTa2zO3ZEw4AZELDckE/exec';   // 지구과학용 Apps Script 배포 주소 (비우면 로그인 없이 사용)
+const API_URL = 'https://script.google.com/macros/s/AKfycbw6_e4198fXcFGGkB7-Ap_RYBtgQWi2RH04sI36rcnu8B4zOGTSEjJ8Qp7DzVjKWWgtMA/exec';   // 지구과학용 Apps Script 배포 주소 (비우면 로그인 없이 사용)
 const SUBJECT = '지구과학';                     // 시트의 '과목' 칸 이름 (기존과 같게 두어야 기록이 이어져요)
 const SITE_TITLE = 'SJ 지구과학 문제은행';
 const DATA = 'data';                            // 문제 데이터 폴더 (hwpx 변환 결과)
@@ -449,6 +449,8 @@ window.openCollection = async function (key) {
 
 /* ================= 문제풀기 (객관식·단답) ================= */
 let listKey = null, listTitle = '', baseList = [], srcFilter = '';
+const LEVELS = ['기본', '응용', '심화'];   // 난이도 이름(q.d = 1,2,3)
+const levelOf = q => LEVELS[(q.d || 3) - 1];
 function openList(items, key, title) {
   listKey = key; listTitle = title;
   baseList = items.slice(); srcFilter = '';
@@ -459,29 +461,29 @@ function openList(items, key, title) {
 }
 window.setSrc = function (g) {
   srcFilter = srcFilter === g ? '' : g;
-  list = srcFilter ? baseList.filter(q => q.g === srcFilter) : baseList.slice();
+  list = srcFilter ? baseList.filter(q => String(q.d || 3) === srcFilter) : baseList.slice();
   if (isRandom) shuffle(list);
   page = 0; renderPage();
 };
 function srcBarHtml() {
   if (baseList.length < 2) return '';
-  const cnt = {}; baseList.forEach(q => { const g = q.g || '기타'; cnt[g] = (cnt[g] || 0) + 1; });
-  const groups = (CATALOG.srcGroups || Object.keys(cnt)).filter(g => cnt[g]);
+  const cnt = {}; baseList.forEach(q => { const g = String(q.d || 3); cnt[g] = (cnt[g] || 0) + 1; });
+  const groups = ['1', '2', '3'].filter(g => cnt[g]);
   if (groups.length < 2) return '';
   const chip = (g, label, n) => {
     const on = srcFilter === g;
     return `<button onclick="setSrc('${g}')" class="px-2.5 py-1 rounded-full text-[12px] font-bold border whitespace-nowrap transition-colors ${on ? 'text-white border-transparent' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}" ${on ? 'style="background:var(--accent)"' : ''}>${label} <span class="${on ? 'text-white/80' : 'text-slate-400'} font-medium tabular-nums">${n}</span></button>`;
   };
   return `<div class="no-print flex items-center gap-1.5 overflow-x-auto pb-1 mb-3 -mt-1">
-    <span class="text-[12px] font-bold text-slate-400 flex-shrink-0 mr-1">출처</span>
-    ${chip('', '전체', baseList.length)}${groups.map(g => chip(g, g, cnt[g])).join('')}</div>`;
+    <span class="text-[12px] font-bold text-slate-400 flex-shrink-0 mr-1">난이도</span>
+    ${chip('', '전체', baseList.length)}${groups.map(g => chip(g, LEVELS[g - 1], cnt[g])).join('')}</div>`;
 }
 window.setSort = function (mode) {
   isRandom = mode === 'random'; page = 0;
   if (isRandom) shuffle(list); else list.sort((a, b) => ((TOPIC[a.c] || {}).ord - (TOPIC[b.c] || {}).ord) || (orderOf(a) - orderOf(b)));
   renderPage();
 };
-const orderOf = q => { const m = q.id.match(/-mc(\d*)-(\d+)$/); return m ? (Number(m[1] || 0) * 100000 + Number(m[2])) : 0; };
+const orderOf = q => { const m = q.id.match(/-mc([a-z]?)(\d*)-(\d+)$/); return m ? ((m[1] ? 1 + 'gsp'.indexOf(m[1]) : 0) * 10000000 + Number(m[2] || 0) * 100000 + Number(m[3])) : 0; };
 window.changePage = function (d) {
   if (!list.length) return;
   page = (page + d + list.length) % list.length;
@@ -550,7 +552,7 @@ function answerBlock(q) {
   return `
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
       <span class="font-black" style="color:var(--accent)">정답 ${ansTxt && ansTxt !== '해설참조' ? ansTxt : (q.m ? '' : '<span class="text-slate-400 font-medium text-sm">(원본 자료에 정답이 없어요)</span>')}</span>
-      ${q.src ? `<span class="text-xs text-slate-400">${q.src}</span>` : ''}
+      ${q.k === 'mc' ? `<span class="text-xs text-slate-400">난이도 ${levelOf(q)}</span>` : ''}
     </div>
     ${q.m ? `<div class="rounded-xl bg-white border border-slate-200 p-3 mb-3"><p class="text-xs font-bold text-slate-400 mb-1">모범 답안</p><div class="qh">${q.m}</div></div>` : ''}
     ${q.e ? `<div class="qh">${q.e}</div>` : (q.m ? '' : '<p class="text-sm text-slate-400">해설이 없는 문항이에요.</p>')}`;
@@ -629,7 +631,7 @@ window.toggleAnswer = function (id) {
   btn.innerText = opening ? '해설 닫기' : '정답 및 해설';
   btn.style.background = opening ? '#475569' : 'var(--accent)';
 };
-const labelOf = q => { const t = TOPIC[q.c]; return `${t ? t.name : q.c} · ${q.k === 'ox' ? 'OX' : q.k === 'fill' ? '빈칸·서답' : '문제'} ${q.n}번${q.src ? ' (' + q.src + ')' : ''}`; };
+const labelOf = q => { const t = TOPIC[q.c]; return `${t ? t.name : q.c} · ${q.k === 'ox' ? 'OX' : q.k === 'fill' ? '빈칸·서답' : '문제'} ${q.n}번${q.k === 'mc' ? ' · ' + levelOf(q) : ''}`; };
 
 /* ---------------- 필기 ---------------- */
 const ink = {}, pens = {};
@@ -817,7 +819,7 @@ function renderQuiz() {
       ${a !== null ? `<div class="mt-5 rounded-xl p-4 fade-in ${a === it.a ? 'bg-emerald-50' : 'bg-red-50'}">
         <p class="font-black ${a === it.a ? 'text-emerald-700' : 'text-red-600'}">${a === it.a ? '정답이에요!' : `아쉬워요, 정답은 ${it.a}예요`}</p>
         ${it.e ? `<div class="qh text-sm mt-1.5">${it.e}</div>` : ''}
-        ${it.src ? `<p class="text-xs text-slate-400 mt-1">${it.src}</p>` : ''}</div>` : ''}`;
+</div>` : ''}`;
   } else {
     const short = fillIsShort(it);
     body = `<div class="qh text-[15px] md:text-base">${it.q}</div>
@@ -864,6 +866,8 @@ function showMockIntro() {
         <div class="grid gap-3 md:grid-cols-3">${rangeTreeHtml('practice', 'mock-unit')}</div>
       </fieldset>
       <div class="flex flex-wrap items-center justify-end gap-3">
+        <span class="flex items-center gap-2 text-sm font-bold text-slate-700">난이도
+          ${['기본', '응용', '심화'].map((l, i) => `<label class="flex items-center gap-1 font-medium"><input type="checkbox" name="mock-level" value="${i + 1}" checked class="accent-current">${l}</label>`).join('')}</span>
         <label class="flex items-center gap-2 text-sm font-bold text-slate-700">문제 수
           <select id="mock-count" class="p-2 text-sm border border-slate-200 rounded-lg bg-white">
             <option value="10">10문제</option><option value="20" selected>20문제</option><option value="25">25문제</option><option value="30">30문제</option>
@@ -878,7 +882,9 @@ window.startMock = async function () {
   const whole = checkedCodes('mock-unit');
   const subSel = checkedCodes('mock-unit-sub').filter(k => !whole.includes(k.split('#')[0]));
   const codes = [...new Set([...whole, ...subSel.map(k => k.split('#')[0])])];
-  const okQ = q => whole.includes(q.c) || subSel.includes(`${q.c}#${q.s}`);
+  const lv = [...document.querySelectorAll('input[name=mock-level]:checked')].map(x => Number(x.value));
+  if (!lv.length) return showModal('난이도를 하나 이상 골라주세요.');
+  const okQ = q => (whole.includes(q.c) || subSel.includes(`${q.c}#${q.s}`)) && lv.includes(q.d || 3);
   const want = Number($('mock-count').value);
   if (!codes.length) return showModal('출제 범위를 하나 이상 골라주세요.');
   showModal('문제를 뽑는 중이에요…', true);
@@ -937,7 +943,7 @@ function sheetHtml(items, type, title) {
   const rows = [];
   for (let i = 0; i < items.length; i += 10) rows.push(items.slice(i, i + 10));
   return head + `<table class="ans-table">${rows.map((r, ri) => `<tr>${r.map((q, k) => `<td><b>${ri * 10 + k + 1}</b></td>`).join('')}</tr><tr>${r.map(q => `<td>${q.a ? CIRC[q.a - 1] : (q.at || '-')}</td>`).join('')}</tr>`).join('')}</table>
-    <div class="sheet-cols">${items.map((q, i) => `<section class="sheet-item"><div class="qh"><span class="sheet-num">${i + 1}.</span> <b>정답 ${q.a ? CIRC[q.a - 1] : (q.at || '')}</b>${q.src ? ` <span style="color:#666;font-size:8pt">[${q.src}]</span>` : ''}</div>${q.m ? `<div class="qh">${q.m}</div>` : ''}<div class="qh">${q.e || ''}</div></section>`).join('')}</div>`;
+    <div class="sheet-cols">${items.map((q, i) => `<section class="sheet-item"><div class="qh"><span class="sheet-num">${i + 1}.</span> <b>정답 ${q.a ? CIRC[q.a - 1] : (q.at || '')}</b></div>${q.m ? `<div class="qh">${q.m}</div>` : ''}<div class="qh">${q.e || ''}</div></section>`).join('')}</div>`;
 }
 window.printItems = async function (items, type, title) {
   if (!items.length) return;
