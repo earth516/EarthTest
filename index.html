@@ -153,7 +153,7 @@
 /* ============================================================
    ① 기본 설정
    ============================================================ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbw6_e4198fXcFGGkB7-Ap_RYBtgQWi2RH04sI36rcnu8B4zOGTSEjJ8Qp7DzVjKWWgtMA/exec';   // 지구과학용 Apps Script 배포 주소 (비우면 로그인 없이 사용)
+const API_URL = 'https://script.google.com/macros/s/AKfycbzN2w3NXFeZVsoYo2W6Xglo5sjiZZD2n1Po_HyrLMAL5jbmhhmAKTigyqoxkEcRuyzujg/exec';   // EarthTest용 Apps Script 웹 앱 주소 (apps_script/Code.gs 배포 후 붙여넣기 · 비우면 로그인 없이 사용)
 const SUBJECT = '지구과학';                     // 시트의 '과목' 칸 이름 (기존과 같게 두어야 기록이 이어져요)
 const SITE_TITLE = 'SJ 지구과학 문제은행';
 const DATA = 'data';                            // 문제 데이터 폴더 (hwpx 변환 결과)
@@ -963,7 +963,7 @@ window.printItems = async function (items, type, title) {
 };
 window.printList = function (type) { printItems(list, type, listKey === '__star' ? '체크한 문제' : '오답 노트'); };
 
-/* ================= 로그인 · 기록 연동 (기존 Apps Script 그대로) =================
+/* ================= 로그인 · 기록 연동 (EarthTest용 Apps Script: apps_script/Code.gs) =================
    - 체크(별표): { t:'check', key: 문항ID, on, label }
    - 채점 기록  : { t:'ox', sid: 문항ID, text: 설명, correct }  → 틀리면 '오답 노트'에 모임  */
 let user = null;
@@ -1017,7 +1017,7 @@ window.doLogin = async function () {
   const btn = $('login-btn'); btn.disabled = true; btn.innerText = '확인 중…'; $('login-err').innerText = '';
   user = { id, pw };
   try {
-    const r = await api('login');
+    const r = await api('login', { dev: DEVICE });
     if (!r.ok) throw new Error(r.error || '로그인에 실패했어요.');
     user.name = r.name; lsSet(LS_USER, user);
     const ops = lsGet(LS_OPS);
@@ -1095,13 +1095,14 @@ async function startSession() {
   pendingOps = ops && ops.id === user.id ? ops.list : [];
   if (data && data.id === user.id) { starSet = new Set(data.checks); wrongSet = new Set(data.oxWrong); }
   renderUserBox(); renderSidebar();
-  refreshState();
+  refreshState(true);
   if (pendingOps.length) scheduleFlush(500);
 }
-async function refreshState() {
+const DEVICE = /iPad|Tablet/i.test(navigator.userAgent) ? '태블릿' : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '모바일' : 'PC';
+async function refreshState(visit = false) {
   if (!user || inFlight) return;
   try {
-    const r = await api('load');
+    const r = await api('load', visit ? { visit: 1, dev: DEVICE } : {});
     if (!r.ok) { if (r.code === 'auth') forceLogout(r.error); return; }
     user.name = r.name; lsSet(LS_USER, user);
     applyState(r); renderUserBox(); renderSidebar();
