@@ -451,6 +451,7 @@ window.openCollection = async function (key) {
 let listKey = null, listTitle = '', baseList = [], srcFilter = '';
 const LEVELS = ['기본', '응용', '심화'];   // 난이도 이름(q.d = 1,2,3)
 const levelOf = q => LEVELS[(q.d || 3) - 1];
+const LEVEL_CLS = ['bg-emerald-50 text-emerald-700', 'bg-amber-50 text-amber-700', 'bg-rose-50 text-rose-700'];
 function openList(items, key, title) {
   listKey = key; listTitle = title;
   baseList = items.slice(); srcFilter = '';
@@ -469,7 +470,6 @@ function srcBarHtml() {
   if (baseList.length < 2) return '';
   const cnt = {}; baseList.forEach(q => { const g = String(q.d || 3); cnt[g] = (cnt[g] || 0) + 1; });
   const groups = ['1', '2', '3'].filter(g => cnt[g]);
-  if (groups.length < 2) return '';
   const chip = (g, label, n) => {
     const on = srcFilter === g;
     return `<button onclick="setSrc('${g}')" class="px-2.5 py-1 rounded-full text-[12px] font-bold border whitespace-nowrap transition-colors ${on ? 'text-white border-transparent' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}" ${on ? 'style="background:var(--accent)"' : ''}>${label} <span class="${on ? 'text-white/80' : 'text-slate-400'} font-medium tabular-nums">${n}</span></button>`;
@@ -570,6 +570,7 @@ function renderCard(q, target) {
         <div class="flex items-center justify-between gap-3 mb-3">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="text-[13px] font-black text-slate-700 whitespace-nowrap">${page + 1}번</span>
+            ${q.k === 'mc' ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold whitespace-nowrap ${LEVEL_CLS[(q.d || 3) - 1]}">${levelOf(q)}</span>` : ''}
             ${multiTopic ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 truncate">${t ? t.name : ''}</span>` : ''}
             ${isSa ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 text-sky-700">서답형</span>' : ''}
             ${user ? `<button onclick="toggleStar('${q.id}')" id="star-${q.id}" aria-label="체크" title="체크해 두면 '체크한 문제'에서 모아 볼 수 있어요" class="w-9 h-9 -my-1 flex items-center justify-center rounded-lg text-2xl leading-none hover:bg-slate-50 ${starSet.has(q.id) ? 'text-amber-400' : 'text-slate-300'}">${starSet.has(q.id) ? '★' : '☆'}</button>` : ''}
