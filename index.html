@@ -56,6 +56,14 @@
   .choice { display: flex; gap: .55em; align-items: flex-start; text-align: left; width: 100%; padding: .55em .8em; border: 2px solid #e2e8f0; border-radius: .8em; background: #fff; transition: background .15s, border-color .15s; }
   .choice:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
   .choice .no { flex-shrink: 0; font-weight: 900; color: #475569; }
+  .ccols { display: grid; flex: 1; min-width: 0; gap: .2em .8em; text-align: center; align-items: center; }
+  .ccols > span { min-width: 0; }
+  .ch-head { display: flex; gap: .55em; padding: 0 calc(.8em + 2px); font-size: .9em; font-weight: 700; color: #475569; }
+  .ch-head .no { visibility: hidden; flex-shrink: 0; font-weight: 900; }
+  .ch-head .ccols > span { border-bottom: 1.5px solid #cbd5e1; padding-bottom: .15em; }
+  .sheet-ctbl { border-collapse: collapse; margin: .3em 0 0 .2em; font-size: .95em; }
+  .sheet-ctbl th, .sheet-ctbl td { padding: .1em .7em; text-align: center; }
+  .sheet-ctbl th { border-bottom: 1px solid #94a3b8; font-weight: 700; }
   .choice.ok { border-color: #10b981; background: #ecfdf5; }
   .choice.ok .no { color: #059669; }
   .choice.bad { border-color: #f87171; background: #fef2f2; }
@@ -549,6 +557,13 @@ function choicesHtml(q, done) {
   const cls = i => !done ? (sel.includes(i + 1) ? 'sel' : '') : (show && A.includes(i + 1) ? 'ok' : (sel.includes(i + 1) ? (A.includes(i + 1) ? 'sel' : 'bad') : ''));
   const multiBar = q.ma ? `<div class="mt-3 flex items-center gap-3 flex-wrap"><span class="text-xs font-bold text-slate-500">답이 ${q.ma.length}개예요. 모두 고른 뒤 확인을 누르세요.</span>
       ${done ? '' : `<button onclick="confirmMulti('${q.id}')" ${sel.length ? '' : 'disabled'} class="${BTN} text-white border-transparent" style="background:var(--accent)">확인</button>`}</div>` : '';
+  if (q.chc && q.cols) {   // 표 형태 선지: 열 제목 + 열로 나눠 보여 주기
+    const gt = `grid-template-columns:repeat(${q.cols.length},minmax(0,1fr))`;
+    const head = `<div class="ch-head"><span class="no">①</span><span class="ccols" style="${gt}">${q.cols.map(c => `<span class="qh">${c || ''}</span>`).join('')}</span></div>`;
+    return `<div class="grid gap-2 mt-5">${head}${q.chc.map((segs, i) => `
+      <button class="choice ${cls(i)}" onclick="pickChoice('${q.id}', ${i + 1})" ${done ? 'disabled' : ''}>
+        <span class="no">${CIRC[i]}</span><span class="qh ccols" style="${gt}">${segs.map(x => `<span>${x}</span>`).join('')}</span></button>`).join('')}</div>${multiBar}`;
+  }
   if (q.ch) {
     const short = q.ch.every(c => stripTags(c).length <= 14 && !/<img|<table|q-box/.test(c));
     return `<div class="${short ? 'grid grid-cols-2 sm:grid-cols-5' : 'grid'} gap-2 mt-5">${q.ch.map((c, i) => `
@@ -1019,7 +1034,7 @@ function sheetHtml(items, type, title) {
     return head + `<div class="sheet-cols">${items.map((q, i) => {
       const long = q.ch && q.ch.some(c => stripTags(c).length > 14 || /<img|<table/.test(c));
       return `<section class="sheet-item"><div class="qh"><span class="sheet-num">${i + 1}.</span>${q.q.replace(/^<div class="p[^"]*">/, '<div class="p" style="display:inline">')}</div>
-        ${q.ch ? `<div class="sheet-ch ${long ? 'long' : ''}">${q.ch.map((c, k) => `<div class="qh">${CIRC[k]} ${c}</div>`).join('')}</div>` : ''}</section>`;
+        ${q.chc && q.cols ? `<table class="sheet-ctbl qh"><tr><th></th>${q.cols.map(c => `<th>${c || ''}</th>`).join('')}</tr>${q.chc.map((r, k) => `<tr><td>${CIRC[k]}</td>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>` : q.ch ? `<div class="sheet-ch ${long ? 'long' : ''}">${q.ch.map((c, k) => `<div class="qh">${CIRC[k]} ${c}</div>`).join('')}</div>` : ''}</section>`;
     }).join('')}</div>`;
   }
   const rows = [];
