@@ -61,6 +61,8 @@
   .choice.bad { border-color: #f87171; background: #fef2f2; }
   .choice.bad .no { color: #dc2626; }
   .choice:disabled { cursor: default; }
+  .cheer-card { animation: cheerIn .35s ease-out; }
+  @keyframes cheerIn { from { transform: translateY(16px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
   .choice.sel { border-color: var(--accent); background: var(--accent-soft); }
   .choice.sel .no { color: var(--accent); }
 
@@ -1082,6 +1084,38 @@ function showLogin(msg = '') {
   $('login-pw').value = '';
   setTimeout(() => $(saved ? 'login-pw' : 'login-id').focus(), 50);
 }
+const QUOTES = [{"t": "배우고 때때로 익히면 또한 기쁘지 아니한가.", "a": "공자, 『논어』"}, {"t": "아는 것을 안다고 하고 모르는 것을 모른다고 하는 것, 이것이 아는 것이다.", "a": "공자, 『논어』"}, {"t": "배우기만 하고 생각하지 않으면 얻는 것이 없고, 생각만 하고 배우지 않으면 위태롭다.", "a": "공자, 『논어』"}, {"t": "하루라도 책을 읽지 않으면 입안에 가시가 돋는다.", "a": "안중근"}, {"t": "내가 더 멀리 보았다면, 그것은 거인들의 어깨 위에 서 있었기 때문이다.", "a": "아이작 뉴턴"}, {"t": "상상력은 지식보다 중요하다.", "a": "알베르트 아인슈타인"}, {"t": "중요한 것은 질문을 멈추지 않는 것이다.", "a": "알베르트 아인슈타인"}, {"t": "행운은 준비된 사람에게 찾아온다.", "a": "루이 파스퇴르"}, {"t": "인생에서 두려워할 것은 없다. 이해해야 할 것이 있을 뿐이다.", "a": "마리 퀴리"}, {"t": "발밑이 아니라 별을 올려다보세요.", "a": "스티븐 호킹"}, {"t": "자연이라는 책은 수학의 언어로 쓰여 있다.", "a": "갈릴레오 갈릴레이"}, {"t": "아는 것이 힘이다.", "a": "프랜시스 베이컨"}, {"t": "배움에는 왕도가 없다.", "a": "유클리드"}, {"t": "떨어지는 물방울이 돌을 뚫는다.", "a": "오비디우스"}, {"t": "천재는 1%의 영감과 99%의 노력으로 이루어진다.", "a": "토머스 에디슨"}, {"t": "나는 실패한 적이 없다. 잘 안 되는 방법을 많이 찾아냈을 뿐이다.", "a": "토머스 에디슨"}, {"t": "교육은 세상을 바꿀 수 있는 가장 강력한 무기다.", "a": "넬슨 만델라"}, {"t": "오늘 할 수 있는 일을 내일로 미루지 마라.", "a": "벤저민 프랭클린"}, {"t": "천천히 가는 것을 두려워하지 말고, 멈추는 것을 두려워하라.", "a": "중국 속담"}, {"t": "천 리 길도 한 걸음부터.", "a": "속담"}, {"t": "낙숫물이 댓돌을 뚫는다.", "a": "속담"}, {"t": "티끌 모아 태산.", "a": "속담"}, {"t": "시작이 반이다.", "a": "속담"}, {"t": "실패는 성공의 어머니다.", "a": "격언"}, {"t": "늦었다고 생각할 때가 가장 빠를 때다.", "a": "격언"}, {"t": "노력은 배신하지 않는다.", "a": "격언"}];
+const CHEERS = ["오늘도 한 문제씩, 차근차근 가 봐요!", "틀린 문제는 실력이 자랄 자리예요.", "어제의 나보다 한 문제만 더!", "꾸준함이 가장 강한 무기예요.", "모르는 걸 찾아내는 것도 공부예요.", "잠깐의 집중이 큰 차이를 만들어요.", "오늘의 노력이 내일의 자신감이 돼요.", "할 수 있어요. 응원할게요!"];
+
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const LS_CHEER = 'sj_cheer_' + SUBJECT;
+function showCheer(force) {
+  const today = new Date().toLocaleDateString('ko-KR');
+  if (!force && lsGet(LS_CHEER) === today) return;   // 하루에 한 번만 (로그인할 때는 항상)
+  lsSet(LS_CHEER, today);
+  const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+  const c = CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  const nm = user && user.name ? `${esc(user.name)} 학생,` : '';
+  let el = document.getElementById('cheer');
+  if (el) el.remove();
+  el = document.createElement('div');
+  el.id = 'cheer';
+  el.className = 'fixed inset-0 z-[70] flex items-center justify-center p-5 bg-slate-900/40 fade-in';
+  el.innerHTML = `<div class="cheer-card w-full max-w-md rounded-3xl bg-white shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+      <div class="px-7 pt-7 pb-5 text-center" style="background:linear-gradient(135deg,var(--accent-soft),#fff)">
+        <div class="text-4xl mb-2">✨</div>
+        <p class="text-sm font-bold text-slate-500">${nm} 오늘의 한마디</p>
+        <p class="mt-4 text-lg md:text-xl font-black text-slate-800 leading-relaxed break-keep">“${esc(q.t)}”</p>
+        <p class="mt-2 text-sm font-bold text-slate-400">— ${esc(q.a)}</p>
+      </div>
+      <div class="px-7 py-5 text-center">
+        <p class="font-bold" style="color:var(--accent)">${esc(c)}</p>
+        <button onclick="closeCheer()" class="mt-4 w-full py-3 rounded-xl text-white font-black" style="background:var(--accent)">시작하기</button>
+      </div></div>`;
+  el.addEventListener('click', closeCheer);
+  document.body.appendChild(el);
+}
+window.closeCheer = function () { const el = document.getElementById('cheer'); if (el) el.remove(); };
 window.doLogin = async function () {
   const id = $('login-id').value.trim(), pw = $('login-pw').value.trim();
   if (!id || !pw) { $('login-err').innerText = '학번과 비밀번호를 모두 입력해 주세요.'; return; }
@@ -1095,7 +1129,7 @@ window.doLogin = async function () {
     pendingOps = ops && ops.id === id ? ops.list : [];
     applyState(r);
     $('login').classList.add('hidden');
-    renderUserBox(); showWelcome();
+    renderUserBox(); showWelcome(); showCheer(true);
     if (pendingOps.length) scheduleFlush();
   } catch (e) {
     user = null;
@@ -1167,6 +1201,7 @@ async function startSession() {
   if (data && data.id === user.id) { starSet = new Set(data.checks); wrongSet = new Set(data.oxWrong); }
   renderUserBox(); renderSidebar();
   refreshState(true);
+  showCheer(false);
   if (pendingOps.length) scheduleFlush(500);
 }
 const DEVICE = /iPad|Tablet/i.test(navigator.userAgent) ? '태블릿' : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '모바일' : 'PC';
@@ -1203,6 +1238,7 @@ async function init() {
   }
 }
 document.addEventListener('keydown', e => {
+  if (document.getElementById('cheer')) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closeCheer(); } return; }
   if (e.target.closest('input, select, textarea')) return;
   if (!$('modal').classList.contains('hidden')) return;
   if (currentCat === 'ox' && quiz.items.length) {
