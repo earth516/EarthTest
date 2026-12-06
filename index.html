@@ -61,6 +61,8 @@
   .choice.bad { border-color: #f87171; background: #fef2f2; }
   .choice.bad .no { color: #dc2626; }
   .choice:disabled { cursor: default; }
+  .choice.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .choice.sel .no { color: var(--accent); }
 
   /* 🖨️ 인쇄용 시험지 */
   .print-only { display: none; }
@@ -183,7 +185,7 @@ const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Ma
 const squash = t => (t || '').replace(/\s/g, '');
 const stripTags = h => (h || '').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const codeOf = id => id.split('-').slice(0, 2).join('-');
-const kindOf = id => { const k = id.split('-')[2] || ''; return k.startsWith('mc') ? 'mc' : k; };
+const kindOf = id => { const k = id.split('-')[2] || ''; return k.startsWith('mc') ? 'mc' : k.startsWith('fill') ? 'fill' : k; };
 
 async function getJSON(url) {
   const r = await fetch(url);
@@ -249,7 +251,11 @@ let currentCat = 'practice';
 let currentScope = null;       // 'code' | '__star' | '__wrong' | 'unit:i' | 'sel'
 let list = [], page = 0, isRandom = false;
 const lastPage = {};
-const picked = {};             // 문항 id -> 고른 답 (이번 화면에서)
+const picked = {};             // 문항 id -> 고른 답 (이번 화면에서) · 답이 여러 개인 문제는 배열
+const msel = {};               // 답이 여러 개인 문제: 확인 전 고른 번호들
+const revealed = {};           // 정답을 본 문제
+const ansSet = q => q.ma || (q.a ? [q.a] : []);
+const isRight = (q, sel) => { const A = ansSet(q), S = [].concat(sel); return S.length === A.length && A.every(k => S.includes(k)); };
 let isLocked = false;
 
 /* ---------------- 공통 UI ---------------- */
@@ -532,18 +538,21 @@ function renderPage() {
 }
 
 function choicesHtml(q, done) {
-  const sel = picked[q.id];
-  const ans = q.a;
-  const cls = i => !done ? '' : (i + 1 === ans ? 'ok' : (i + 1 === sel ? 'bad' : ''));
+  const sel = done ? [].concat(picked[q.id]) : (msel[q.id] || []);
+  const ans = q.a, A = ansSet(q);
+  const show = done && (isRight(q, picked[q.id]) || revealed[q.id]);
+  const cls = i => !done ? (sel.includes(i + 1) ? 'sel' : '') : (show && A.includes(i + 1) ? 'ok' : (sel.includes(i + 1) ? (A.includes(i + 1) ? 'sel' : 'bad') : ''));
+  const multiBar = q.ma ? `<div class="mt-3 flex items-center gap-3 flex-wrap"><span class="text-xs font-bold text-slate-500">답이 ${q.ma.length}개예요. 모두 고른 뒤 확인을 누르세요.</span>
+      ${done ? '' : `<button onclick="confirmMulti('${q.id}')" ${sel.length ? '' : 'disabled'} class="${BTN} text-white border-transparent" style="background:var(--accent)">확인</button>`}</div>` : '';
   if (q.ch) {
     const short = q.ch.every(c => stripTags(c).length <= 14 && !/<img|<table|q-box/.test(c));
     return `<div class="${short ? 'grid grid-cols-2 sm:grid-cols-5' : 'grid'} gap-2 mt-5">${q.ch.map((c, i) => `
       <button class="choice ${cls(i)}" onclick="pickChoice('${q.id}', ${i + 1})" ${done ? 'disabled' : ''}>
-        <span class="no">${CIRC[i]}</span><span class="qh flex-1 min-w-0">${c || '&nbsp;'}</span></button>`).join('')}</div>`;
+        <span class="no">${CIRC[i]}</span><span class="qh flex-1 min-w-0">${c || '&nbsp;'}</span></button>`).join('')}</div>${multiBar}`;
   }
   if (ans) {   // 선지가 본문(표·그림)에 들어 있는 문제: 번호만 고르기
     return `<div class="grid grid-cols-5 gap-2 mt-5">${CIRC.map((c, i) => `
-      <button class="choice justify-center ${cls(i)}" onclick="pickChoice('${q.id}', ${i + 1})" ${done ? 'disabled' : ''}><span class="no text-lg">${c}</span></button>`).join('')}</div>`;
+      <button class="choice justify-center ${cls(i)}" onclick="pickChoice('${q.id}', ${i + 1})" ${done ? 'disabled' : ''}><span class="no text-lg">${c}</span></button>`).join('')}</div>${multiBar}`;
   }
   return '';
 }
@@ -561,6 +570,7 @@ function answerBlock(q) {
 function renderCard(q, target) {
   const t = TOPIC[q.c];
   const done = picked[q.id] != null;
+  const openAns = revealed[q.id] || (done && (!q.a || isRight(q, picked[q.id])));
   const multiTopic = !(listKey && TOPIC[String(listKey).split('#')[0]]);
   const pen = (mode, color, cls, name) => `<button onclick="setTool('${q.id}','${mode}','${color}',this)" data-tool="${q.id}" aria-label="${name}" class="${cls} ${color === '#111827' ? 'tool-active' : ''}"></button>`;
   const isSa = !q.ch && !q.a;
@@ -595,36 +605,60 @@ function renderCard(q, target) {
         <div id="fb-${q.id}">${done ? feedbackHtml(q) : ''}</div>
         <div class="no-print flex items-center justify-between gap-2 border-t border-slate-100 mt-5 pt-4">
           <button onclick="changePage(-1)" class="${BTN} bg-white border-slate-200 text-slate-600">◀ 이전</button>
-          <button onclick="toggleAnswer('${q.id}')" id="ansbtn-${q.id}" class="${BTN} text-white border-transparent" style="background:var(--accent)">${done ? '해설 닫기' : (isSa ? '정답 보기' : '정답 및 해설')}</button>
+          <button onclick="toggleAnswer('${q.id}')" id="ansbtn-${q.id}" class="${BTN} text-white border-transparent" style="background:var(--accent)">${openAns ? '해설 닫기' : (isSa ? '정답 보기' : '정답 및 해설')}</button>
           <button onclick="changePage(1)" class="${BTN} bg-white border-slate-200 text-slate-600">다음 ▶</button>
         </div>
       </div>
-      <div id="ans-${q.id}" class="ans-area ${done ? '' : 'hidden'} border-t-2 border-dashed border-slate-200 bg-slate-50 p-5 md:p-7">${answerBlock(q)}</div>
+      <div id="ans-${q.id}" class="ans-area ${openAns ? '' : 'hidden'} border-t-2 border-dashed border-slate-200 bg-slate-50 p-5 md:p-7">${answerBlock(q)}</div>
     </article>`;
   hydrate(target, [q]).then(() => setupCanvas(q.id));
 }
 function feedbackHtml(q) {
-  const sel = picked[q.id];
   if (!q.a) return '';
-  const ok = sel === q.a;
-  return `<div class="mt-4 rounded-xl px-4 py-3 fade-in ${ok ? 'bg-emerald-50' : 'bg-red-50'}">
-    <p class="font-black ${ok ? 'text-emerald-700' : 'text-red-600'}">${ok ? '정답이에요! 🎉' : `아쉬워요. 정답은 ${CIRC[q.a - 1]}이에요.`}</p></div>`;
+  const ok = isRight(q, picked[q.id]);
+  const ansTxt = ansSet(q).map(k => CIRC[k - 1]).join(', ');
+  return `<div class="mt-4 rounded-xl px-4 py-3 fade-in ${ok ? 'bg-emerald-50' : 'bg-red-50'} flex items-center justify-between gap-2 flex-wrap">
+    <p class="font-black ${ok ? 'text-emerald-700' : 'text-red-600'}">${ok ? '정답이에요! 🎉' : revealed[q.id] ? `아쉬워요. 정답은 ${ansTxt}이에요.` : '아쉬워요. 다시 풀어 볼까요?'}</p>
+    ${ok ? '' : `<button onclick="retryCard('${q.id}')" class="${BTN} bg-white border-red-200 text-red-600">↺ 다시 풀기</button>`}</div>`;
+}
+function rerenderCard(q) {
+  const ink0 = ink[q.id];
+  renderCard(q, $('cards'));
+  if (ink0) ink[q.id] = ink0;
+}
+function recordCard(q, ok) {
+  if (!user) return;
+  ok ? wrongSet.delete(q.id) : wrongSet.add(q.id);
+  queueOp({ t: 'ox', sid: q.id, text: labelOf(q), correct: ok });
+  renderSidebar();
 }
 window.pickChoice = function (id, n) {
   const q = ITEM[id]; if (!q || picked[id] != null) return;
+  if (q.ma) {   // 답이 여러 개: 고르기만 하고 '확인'에서 채점
+    const cur = msel[id] || [];
+    msel[id] = cur.includes(n) ? cur.filter(x => x !== n) : [...cur, n].sort((a, b) => a - b);
+    rerenderCard(q); return;
+  }
   picked[id] = n;
   if (!q.a) { const box = $(`ans-${id}`); if (box && box.classList.contains('hidden')) toggleAnswer(id); return; }
-  const ok = n === q.a;
-  if (user) {
-    ok ? wrongSet.delete(id) : wrongSet.add(id);
-    queueOp({ t: 'ox', sid: id, text: labelOf(q), correct: ok });
-    renderSidebar();
-  }
-  const ink0 = ink[id];
-  renderCard(q, $('cards'));
-  if (ink0) ink[id] = ink0;
+  recordCard(q, n === q.a);
+  rerenderCard(q);
+};
+window.confirmMulti = function (id) {
+  const q = ITEM[id]; if (!q || !q.ma || picked[id] != null || !(msel[id] || []).length) return;
+  picked[id] = msel[id].slice();
+  recordCard(q, isRight(q, picked[id]));
+  rerenderCard(q);
+};
+window.retryCard = function (id) {
+  const q = ITEM[id]; if (!q) return;
+  delete picked[id]; delete msel[id]; delete revealed[id];
+  rerenderCard(q);
 };
 window.toggleAnswer = function (id) {
+  const q = ITEM[id];
+  if (q && picked[id] != null && !revealed[id] && !isRight(q, picked[id])) { revealed[id] = true; rerenderCard(q); return; }
+  if (q && picked[id] == null && msel[id]) delete msel[id];
   const box = $(`ans-${id}`), btn = $(`ansbtn-${id}`);
   const opening = box.classList.contains('hidden');
   box.classList.toggle('hidden', !opening);
@@ -699,9 +733,9 @@ window.setTool = function (id, mode, color, el) {
 window.clearInk = function (id) { const cv = $(`cv-${id}`); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); delete ink[id]; };
 
 /* ================= OX 퀴즈 · 빈칸·서답 (한 문장씩 풀기) ================= */
-let quiz = { items: [], idx: 0, right: 0, wrong: [], answered: null, typed: '', title: '', random: false, src: [] };
+let quiz = { items: [], idx: 0, right: 0, wrong: [], answered: null, typed: '', sel: [], title: '', random: false, src: [] };
 function startQuiz(items, title) {
-  quiz = { ...quiz, src: items.slice(), items: quiz.random ? shuffle(items.slice()) : items.slice(), idx: 0, right: 0, wrong: [], answered: null, typed: '', title };
+  quiz = { ...quiz, src: items.slice(), items: quiz.random ? shuffle(items.slice()) : items.slice(), idx: 0, right: 0, wrong: [], answered: null, typed: '', sel: [], title };
   setHeader(title, `${subj().name} · ${CATEGORIES[currentCat].title} · ${items.length}문항`);
   renderSidebar(); renderQuiz(); closeSidebarMobile();
   $('scroll-area').scrollTo({ top: 0 });
@@ -728,6 +762,10 @@ function gradeFill(q, typed) {   // 정답이 여러 칸(쉼표로 구분)이면
 const fillIsShort = q => q.at && q.at !== '해설참조' && !q.m && stripTags(q.at).length <= 40;
 
 function quizRecord(it, ok) {
+  if (quiz.retry === it.id) {   // 다시 풀기: 점수는 첫 시도 기준, 기록만 갱신
+    if (user) { ok ? wrongSet.delete(it.id) : wrongSet.add(it.id); queueOp({ t: 'ox', sid: it.id, text: labelOf(it), correct: ok }); renderSidebar(); }
+    return;
+  }
   if (ok) quiz.right++; else quiz.wrong.push(it);
   if (user) {
     ok ? wrongSet.delete(it.id) : wrongSet.add(it.id);
@@ -749,6 +787,24 @@ window.checkFill = function () {
   else quiz.answered = 'reveal';
   renderQuiz();
 };
+window.togglePick = function (k) {   // 빈칸 고르기: 선택지 누르기(여러 개 가능)
+  if (quiz.answered !== null) return;
+  const it = quiz.items[quiz.idx]; if (!it || !it.pa) return;
+  const multi = it.pa.length > 1 || /모두/.test(it.q);
+  quiz.sel = quiz.sel.includes(k) ? quiz.sel.filter(x => x !== k) : (multi ? [...quiz.sel, k] : [k]);
+  renderQuiz();
+};
+window.checkPick = function () {
+  const it = quiz.items[quiz.idx]; if (!it || !it.pa || quiz.answered !== null || !quiz.sel.length) return;
+  const ok = quiz.sel.length === it.pa.length && it.pa.every(k => quiz.sel.includes(k));
+  quiz.typed = ''; quiz.answered = ok ? 'right' : 'wrong'; quizRecord(it, ok); renderQuiz();
+};
+window.retryQuiz = function () {
+  const it = quiz.items[quiz.idx]; if (!it || quiz.answered !== 'wrong') return;
+  quiz.retry = it.id; quiz.answered = null; quiz.sel = []; quiz.typed = ''; quiz.shown = false;
+  renderQuiz();
+};
+window.showQuizAnswer = function () { quiz.shown = true; renderQuiz(); };
 window.selfGrade = function (ok) {
   const it = quiz.items[quiz.idx]; if (!it || quiz.answered !== 'reveal') return;
   quiz.answered = ok ? 'right' : 'wrong'; quizRecord(it, ok); renderQuiz();
@@ -761,7 +817,7 @@ window.overrideFill = function () {   // 자동 채점이 틀렸다고 했지만
 };
 window.nextQuiz = function () {
   if (quiz.answered === null || quiz.answered === 'reveal') return;
-  quiz.idx++; quiz.answered = null; quiz.typed = '';
+  quiz.idx++; quiz.answered = null; quiz.typed = ''; quiz.sel = []; quiz.retry = null; quiz.shown = false;
   renderQuiz(); $('scroll-area').scrollTo({ top: 0, behavior: 'smooth' });
 };
 
@@ -821,6 +877,21 @@ function renderQuiz() {
         <p class="font-black ${a === it.a ? 'text-emerald-700' : 'text-red-600'}">${a === it.a ? '정답이에요!' : `아쉬워요, 정답은 ${it.a}예요`}</p>
         ${it.e ? `<div class="qh text-sm mt-1.5">${it.e}</div>` : ''}
 </div>` : ''}`;
+  } else if (it.pa) {
+    const multi = it.pa.length > 1 || /모두/.test(it.q);
+    const pb = (c, i) => {
+      const k = i + 1, on = quiz.sel.includes(k), right = it.pa.includes(k);
+      let cls = on ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)]' : 'border-slate-200 bg-white hover:bg-slate-50';
+      const show = a === 'right' || quiz.shown;
+      if (a !== null) cls = right && show ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : on && !right ? 'border-red-400 bg-red-50 text-red-500' : on ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)]' : 'border-slate-200 bg-white text-slate-400';
+      return `<button onclick="togglePick(${k})" ${a !== null ? 'disabled' : ''} class="flex items-center gap-2 text-left px-4 py-3 rounded-xl border-2 font-bold transition-colors ${cls}"><span class="text-lg">${CIRC[i] || k}</span><span class="qh">${c}</span></button>`;
+    };
+    body = `<div class="qh text-[15px] md:text-base">${it.q}</div>
+      <p class="text-xs font-bold text-slate-400 mt-4 mb-2">${multi ? '알맞은 것을 모두 고르세요' : '알맞은 것을 고르세요'}</p>
+      <div class="grid sm:grid-cols-2 gap-2">${it.ch.map(pb).join('')}</div>
+      ${a === null ? `<div class="mt-3"><button onclick="checkPick()" ${quiz.sel.length ? '' : 'disabled'} class="${BTN} text-white border-transparent" style="background:var(--accent)">확인</button></div>`
+        : `<div class="mt-4 rounded-xl px-4 py-3 fade-in ${a === 'right' ? 'bg-emerald-50' : 'bg-red-50'} flex items-center justify-between gap-2 flex-wrap"><p class="font-black ${a === 'right' ? 'text-emerald-700' : 'text-red-600'}">${a === 'right' ? (quiz.retry === it.id ? '다시 풀어서 맞혔어요!' : '정답이에요!') : quiz.shown ? `정답은 ${it.pa.map(k => CIRC[k - 1]).join(', ')}예요.` : '아쉬워요. 다시 풀어 볼까요?'}</p>
+          ${a === 'wrong' ? `<div class="flex gap-2"><button onclick="retryQuiz()" class="${BTN} bg-white border-red-200 text-red-600">↺ 다시 풀기</button>${quiz.shown ? '' : `<button onclick="showQuizAnswer()" class="${BTN} bg-white border-slate-200 text-slate-600">정답 보기</button>`}</div>` : ''}</div>`}`;
   } else {
     const short = fillIsShort(it);
     body = `<div class="qh text-[15px] md:text-base">${it.q}</div>
@@ -831,7 +902,7 @@ function renderQuiz() {
           <div class="mt-3"><button onclick="checkFill()" class="${BTN} text-white border-transparent" style="background:var(--accent)">${short ? '확인' : '정답 보기'}</button></div>
         </div>` : `
         ${quiz.typed.trim() ? `<div class="mt-4 rounded-xl p-3 bg-white border border-slate-200"><p class="text-xs font-bold text-slate-400 mb-1">내가 쓴 답</p><p class="text-sm text-slate-700 whitespace-pre-wrap">${quiz.typed.replace(/</g, '&lt;')}</p></div>` : ''}
-        <div class="mt-4 rounded-xl p-4 bg-slate-50 border border-slate-200 ans-area">${answerBlock(it)}</div>
+        ${a === 'wrong' && !quiz.shown ? '' : `<div class="mt-4 rounded-xl p-4 bg-slate-50 border border-slate-200 ans-area">${answerBlock(it)}</div>`}
         ${a === 'reveal' ? `<div class="mt-4"><p class="text-sm font-bold text-slate-600 mb-2">모범 답안과 비교해서 스스로 채점해 보세요.</p>
           <div class="grid grid-cols-2 gap-3">
             <button onclick="selfGrade(true)" class="h-14 rounded-2xl border-2 border-emerald-200 text-emerald-600 font-black hover:bg-emerald-50">맞았어요</button>
@@ -839,7 +910,7 @@ function renderQuiz() {
           </div></div>`
         : `<div class="mt-4 rounded-xl px-4 py-3 fade-in ${a === 'right' ? 'bg-emerald-50' : 'bg-red-50'} flex items-center justify-between gap-2">
             <p class="font-black ${a === 'right' ? 'text-emerald-700' : 'text-red-600'}">${a === 'right' ? '정답이에요!' : '아쉬워요. 오답 노트에 넣었어요.'}</p>
-            ${a === 'wrong' && short ? '<button onclick="overrideFill()" class="text-xs font-bold text-slate-500 underline">맞게 썼어요</button>' : ''}</div>`}`}`;
+            ${a === 'wrong' && short ? `<div class="flex items-center gap-3"><button onclick="retryQuiz()" class="${BTN} bg-white border-red-200 text-red-600">↺ 다시 풀기</button>${quiz.shown ? '' : `<button onclick="showQuizAnswer()" class="${BTN} bg-white border-slate-200 text-slate-600">정답 보기</button>`}<button onclick="overrideFill()" class="text-xs font-bold text-slate-500 underline">맞게 썼어요</button></div>` : ''}</div>`}`}`;
   }
   const doneStep = a !== null && a !== 'reveal';
   content.innerHTML = bar + `
@@ -1121,6 +1192,7 @@ async function init() {
   try {
     CATALOG = await getJSON(`${DATA}/catalog.json`);
     CATALOG.subjects.forEach(s => s.units.forEach(u => u.topics.forEach(t => { TOPIC[t.code] = { ...t, unit: u.name, subj: s.id, ord: Object.keys(TOPIC).length }; })));
+    if (!CATALOG.subjects.some(s => s.id === currentSubj)) currentSubj = CATALOG.subjects[0].id;
     showWelcome();
     startSession();
   } catch (e) {
@@ -1140,11 +1212,17 @@ document.addEventListener('keydown', e => {
     else if (k === 'enter' || k === 'arrowright') nextQuiz();
     return;
   }
-  if (currentCat === 'fill') { if (e.key === 'Enter') nextQuiz(); return; }
+  if (currentCat === 'fill') {
+    const it = quiz.items[quiz.idx];
+    if (it && it.pa && quiz.answered === null && /^[1-8]$/.test(e.key) && Number(e.key) <= it.ch.length) { togglePick(Number(e.key)); return; }
+    if (e.key === 'Enter') { if (it && it.pa && quiz.answered === null) checkPick(); else nextQuiz(); }
+    return;
+  }
   if (currentCat === 'practice' && list.length && $('cards')) {
     if (e.key === 'ArrowLeft') changePage(-1);
     if (e.key === 'ArrowRight') changePage(1);
     if (/^[1-5]$/.test(e.key)) pickChoice(list[page].id, Number(e.key));
+    if (e.key === 'Enter' && list[page].ma) confirmMulti(list[page].id);
   }
 });
 init();
