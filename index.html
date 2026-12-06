@@ -187,6 +187,8 @@ const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Ma
 const squash = t => (t || '').replace(/\s/g, '');
 const stripTags = h => (h || '').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const codeOf = id => id.split('-').slice(0, 2).join('-');
+// 한 코드가 두 주제(…a, …b)로 나뉜 경우: 예전 id의 코드로 나뉜 주제들을 찾음
+const topicsOf = c => TOPIC[c] ? [c] : Object.keys(TOPIC).filter(k => k.length === c.length + 1 && k.startsWith(c));
 const kindOf = id => { const k = id.split('-')[2] || ''; return k.startsWith('mc') ? 'mc' : k.startsWith('fill') ? 'fill' : k; };
 
 async function getJSON(url) {
@@ -212,7 +214,7 @@ async function loadExtra(kind) {
 async function loadIds(ids) {   // 기록(체크·오답)에 있는 문항들을 불러오기
   const codes = new Set(), kinds = new Set();
   ids.forEach(id => { const k = kindOf(id); if (k === 'mc') codes.add(codeOf(id)); else if (k === 'ox' || k === 'fill') kinds.add(k); });
-  await Promise.all([...[...codes].filter(c => TOPIC[c]).map(loadTopic), ...[...kinds].map(loadExtra)]);
+  await Promise.all([...[...new Set([...codes].flatMap(topicsOf))].map(loadTopic), ...[...kinds].map(loadExtra)]);
   return ids.map(id => ITEM[id]).filter(Boolean);
 }
 function loadPack(prefix, k) {
@@ -351,7 +353,7 @@ window.selectSub = async function (code, idx) {
   try { openList((await loadTopic(code)).filter(q => q.s === idx), currentScope, sb.name); }
   catch (e) { content.innerHTML = loadingHtml('문제 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
 };
-const isInSubj = id => { const t = TOPIC[codeOf(id)]; return t && t.subj === currentSubj; };
+const isInSubj = id => { const t = TOPIC[topicsOf(codeOf(id))[0]]; return t && t.subj === currentSubj; };
 
 window.changeSubject = function (s) {
   currentSubj = s;
