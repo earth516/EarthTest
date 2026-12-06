@@ -685,15 +685,18 @@ window.setupCanvas = function (id) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.max(1, wrap.offsetWidth * dpr); cv.height = Math.max(1, wrap.offsetHeight * dpr);
   const ctx = cv.getContext('2d'); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const st = pens[id] = { ctx, drawing: false, color: '#111827', mode: 'pen', size: penSize, last: null };
-  const restore = () => { ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height); if (ink[id]) { const s = new Image(); s.onload = () => ctx.drawImage(s, 0, 0, cv.width, cv.height); s.src = ink[id]; } };
+  const prev = pens[id] && pens[id].cv === cv ? pens[id] : null;
+  pens[id] = { cv, ctx, drawing: false, color: prev ? prev.color : '#111827', mode: prev ? prev.mode : 'pen', size: penSize, last: null };
+  const restore = () => { ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height); if (ink[id]) { const src = ink[id], s = new Image(); s.onload = () => { if (ink[id] === src) ctx.drawImage(s, 0, 0, cv.width, s.height * cv.width / s.width); }; s.src = src; } };
   restore();
   if (cv.dataset.ready) return;
   cv.dataset.ready = '1';
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
   const touching = new Set();
-  const abort = () => { if (st.drawing) { st.drawing = false; st.pid = null; restore(); } };
+  const S = () => pens[id];
+  const abort = () => { const st = S(); if (st.drawing) { st.drawing = false; st.pid = null; restore(); } };
   cv.addEventListener('pointerdown', e => {
+    const st = S();
     if (cv.style.pointerEvents !== 'auto') return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.pointerType === 'pen') penSeen = true;
@@ -703,6 +706,7 @@ window.setupCanvas = function (id) {
     st.drawing = true; st.pid = e.pointerId; st.last = pos(e);
   });
   cv.addEventListener('pointermove', e => {
+    const st = S();
     if (!st.drawing || e.pointerId !== st.pid) return;
     e.preventDefault();
     const p = pos(e), scale = cv.width / cv.getBoundingClientRect().width;
@@ -713,6 +717,7 @@ window.setupCanvas = function (id) {
     st.last = p;
   });
   const end = e => {
+    const st = S();
     touching.delete(e.pointerId);
     if (!st.drawing || e.pointerId !== st.pid) return;
     if (e.type === 'pointercancel') return abort();
