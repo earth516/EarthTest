@@ -737,7 +737,7 @@ window.clearInk = function (id) { const cv = $(`cv-${id}`); if (cv) cv.getContex
 /* ================= OX 퀴즈 · 빈칸·서답 (한 문장씩 풀기) ================= */
 let quiz = { items: [], idx: 0, right: 0, wrong: [], answered: null, typed: '', sel: [], title: '', random: false, src: [] };
 function startQuiz(items, title) {
-  quiz = { ...quiz, src: items.slice(), items: quiz.random ? shuffle(items.slice()) : items.slice(), idx: 0, right: 0, wrong: [], answered: null, typed: '', sel: [], title };
+  quiz = { ...quiz, src: items.slice(), items: quiz.random ? shuffle(items.slice()) : items.slice(), idx: 0, right: 0, wrong: [], skip: 0, answered: null, typed: '', sel: [], title };
   setHeader(title, `${subj().name} · ${CATEGORIES[currentCat].title} · ${items.length}문항`);
   renderSidebar(); renderQuiz(); closeSidebarMobile();
   $('scroll-area').scrollTo({ top: 0 });
@@ -801,7 +801,7 @@ window.checkPick = function () {
   const ok = quiz.sel.length === it.pa.length && it.pa.every(k => quiz.sel.includes(k));
   quiz.typed = ''; quiz.answered = ok ? 'right' : 'wrong'; quizRecord(it, ok); renderQuiz();
 };
-window.retryQuiz = function () {
+window.retryItem = function () {
   const it = quiz.items[quiz.idx]; if (!it || quiz.answered !== 'wrong') return;
   quiz.retry = it.id; quiz.answered = null; quiz.sel = []; quiz.typed = ''; quiz.shown = false;
   renderQuiz();
@@ -818,7 +818,7 @@ window.overrideFill = function () {   // 자동 채점이 틀렸다고 했지만
   renderQuiz();
 };
 window.nextQuiz = function () {
-  if (quiz.answered === null || quiz.answered === 'reveal') return;
+  if (quiz.answered === null || quiz.answered === 'reveal') quiz.skip = (quiz.skip || 0) + 1;   // 답하지 않고 넘어감
   quiz.idx++; quiz.answered = null; quiz.typed = ''; quiz.sel = []; quiz.retry = null; quiz.shown = false;
   renderQuiz(); $('scroll-area').scrollTo({ top: 0, behavior: 'smooth' });
 };
@@ -846,7 +846,7 @@ function renderQuiz() {
       <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 fade-in text-center">
         <p class="text-5xl mb-3">${pct >= 90 ? '🏆' : pct >= 70 ? '👍' : '💪'}</p>
         <h3 class="text-2xl font-black text-slate-800">${n}문항 중 ${quiz.right}개 맞혔어요</h3>
-        <p class="text-slate-500 mt-1">정답률 ${pct}%</p>
+        <p class="text-slate-500 mt-1">정답률 ${pct}%${quiz.skip ? ` · 건너뛴 문항 ${quiz.skip}개` : ''}</p>
         <div class="flex justify-center flex-wrap gap-2 mt-6">
           ${quiz.wrong.length ? `<button onclick="retryQuiz(true)" class="${BTN} text-white border-transparent" style="background:var(--accent)">틀린 것만 다시</button>` : ''}
           <button onclick="retryQuiz(false)" class="${BTN} bg-white border-slate-200 text-slate-600">처음부터 다시</button>
@@ -893,7 +893,7 @@ function renderQuiz() {
       <div class="grid sm:grid-cols-2 gap-2">${it.ch.map(pb).join('')}</div>
       ${a === null ? `<div class="mt-3"><button onclick="checkPick()" ${quiz.sel.length ? '' : 'disabled'} class="${BTN} text-white border-transparent" style="background:var(--accent)">확인</button></div>`
         : `<div class="mt-4 rounded-xl px-4 py-3 fade-in ${a === 'right' ? 'bg-emerald-50' : 'bg-red-50'} flex items-center justify-between gap-2 flex-wrap"><p class="font-black ${a === 'right' ? 'text-emerald-700' : 'text-red-600'}">${a === 'right' ? (quiz.retry === it.id ? '다시 풀어서 맞혔어요!' : '정답이에요!') : quiz.shown ? `정답은 ${it.pa.map(k => CIRC[k - 1]).join(', ')}예요.` : '아쉬워요. 다시 풀어 볼까요?'}</p>
-          ${a === 'wrong' ? `<div class="flex gap-2"><button onclick="retryQuiz()" class="${BTN} bg-white border-red-200 text-red-600">↺ 다시 풀기</button>${quiz.shown ? '' : `<button onclick="showQuizAnswer()" class="${BTN} bg-white border-slate-200 text-slate-600">정답 보기</button>`}</div>` : ''}</div>`}`;
+          ${a === 'wrong' ? `<div class="flex gap-2"><button onclick="retryItem()" class="${BTN} bg-white border-red-200 text-red-600">↺ 다시 풀기</button>${quiz.shown ? '' : `<button onclick="showQuizAnswer()" class="${BTN} bg-white border-slate-200 text-slate-600">정답 보기</button>`}</div>` : ''}</div>`}`;
   } else {
     const short = fillIsShort(it);
     body = `<div class="qh text-[15px] md:text-base">${it.q}</div>
@@ -912,7 +912,7 @@ function renderQuiz() {
           </div></div>`
         : `<div class="mt-4 rounded-xl px-4 py-3 fade-in ${a === 'right' ? 'bg-emerald-50' : 'bg-red-50'} flex items-center justify-between gap-2">
             <p class="font-black ${a === 'right' ? 'text-emerald-700' : 'text-red-600'}">${a === 'right' ? '정답이에요!' : '아쉬워요. 오답 노트에 넣었어요.'}</p>
-            ${a === 'wrong' && short ? `<div class="flex items-center gap-3"><button onclick="retryQuiz()" class="${BTN} bg-white border-red-200 text-red-600">↺ 다시 풀기</button>${quiz.shown ? '' : `<button onclick="showQuizAnswer()" class="${BTN} bg-white border-slate-200 text-slate-600">정답 보기</button>`}<button onclick="overrideFill()" class="text-xs font-bold text-slate-500 underline">맞게 썼어요</button></div>` : ''}</div>`}`}`;
+            ${a === 'wrong' && short ? `<div class="flex items-center gap-3"><button onclick="retryItem()" class="${BTN} bg-white border-red-200 text-red-600">↺ 다시 풀기</button>${quiz.shown ? '' : `<button onclick="showQuizAnswer()" class="${BTN} bg-white border-slate-200 text-slate-600">정답 보기</button>`}<button onclick="overrideFill()" class="text-xs font-bold text-slate-500 underline">맞게 썼어요</button></div>` : ''}</div>`}`}`;
   }
   const doneStep = a !== null && a !== 'reveal';
   content.innerHTML = bar + `
@@ -921,7 +921,7 @@ function renderQuiz() {
       ${body}
       <div class="flex items-center justify-between gap-2 border-t border-slate-100 mt-5 pt-4">
         <span class="text-sm text-slate-500">맞힘 <b class="text-emerald-600">${quiz.right}</b> · 틀림 <b class="text-red-500">${quiz.wrong.length}</b></span>
-        <button onclick="nextQuiz()" ${doneStep ? '' : 'disabled'} class="${BTN} text-white border-transparent" style="background:var(--accent)">${quiz.idx + 1 >= n ? '결과 보기' : '다음 ▶'}</button>
+        <button onclick="nextQuiz()" class="${BTN} ${doneStep ? 'text-white border-transparent' : 'bg-white border-slate-200 text-slate-600'}" ${doneStep ? 'style="background:var(--accent)"' : ''}>${quiz.idx + 1 >= n ? '결과 보기' : doneStep ? '다음 ▶' : '건너뛰기 ▶'}</button>
       </div>
     </article>`;
   hydrate(content, [it]);
@@ -1245,13 +1245,13 @@ document.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (k === 'o' || k === 'ㅐ') answerOx('O');
     else if (k === 'x' || k === 'ㅌ') answerOx('X');
-    else if (k === 'enter' || k === 'arrowright') nextQuiz();
+    else if ((k === 'enter' || k === 'arrowright') && quiz.answered !== null) nextQuiz();
     return;
   }
   if (currentCat === 'fill') {
     const it = quiz.items[quiz.idx];
     if (it && it.pa && quiz.answered === null && /^[1-8]$/.test(e.key) && Number(e.key) <= it.ch.length) { togglePick(Number(e.key)); return; }
-    if (e.key === 'Enter') { if (it && it.pa && quiz.answered === null) checkPick(); else nextQuiz(); }
+    if (e.key === 'Enter') { if (it && it.pa && quiz.answered === null) checkPick(); else if (quiz.answered !== null) nextQuiz(); }
     return;
   }
   if (currentCat === 'practice' && list.length && $('cards')) {
