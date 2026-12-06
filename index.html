@@ -461,11 +461,12 @@ window.openCollection = async function (key) {
 let listKey = null, listTitle = '', baseList = [], srcFilter = '';
 const LEVELS = ['기본', '응용', '심화'];   // 난이도 이름(q.d = 1,2,3)
 const levelOf = q => LEVELS[(q.d || 3) - 1];
+const byLevel = (a, b) => (a.d || 3) - (b.d || 3);
 const LEVEL_CLS = ['bg-emerald-50 text-emerald-700', 'bg-amber-50 text-amber-700', 'bg-rose-50 text-rose-700'];
 function openList(items, key, title) {
   listKey = key; listTitle = title;
-  baseList = items.slice(); srcFilter = '';
-  list = items.slice(); isRandom = false;
+  baseList = items.slice().sort(byLevel); srcFilter = '';   // 기본 → 응용 → 심화 순서로
+  list = baseList.slice(); isRandom = false;
   page = Math.min(lastPage[key] || 0, Math.max(0, list.length - 1));
   setHeader(title, `${subj().name} · ${CATEGORIES.practice.title} · ${list.length}문제`);
   renderPage(); $('scroll-area').scrollTo({ top: 0 });
@@ -486,11 +487,11 @@ function srcBarHtml() {
   };
   return `<div class="no-print flex items-center gap-1.5 overflow-x-auto pb-1 mb-3 -mt-1">
     <span class="text-[12px] font-bold text-slate-400 flex-shrink-0 mr-1">난이도</span>
-    ${chip('', '전체', baseList.length)}${groups.map(g => chip(g, LEVELS[g - 1], cnt[g])).join('')}</div>`;
+    ${groups.map(g => chip(g, LEVELS[g - 1], cnt[g])).join('')}${chip('', '전체', baseList.length)}</div>`;
 }
 window.setSort = function (mode) {
   isRandom = mode === 'random'; page = 0;
-  if (isRandom) shuffle(list); else list.sort((a, b) => ((TOPIC[a.c] || {}).ord - (TOPIC[b.c] || {}).ord) || (orderOf(a) - orderOf(b)));
+  if (isRandom) shuffle(list); else list.sort((a, b) => byLevel(a, b) || ((TOPIC[a.c] || {}).ord - (TOPIC[b.c] || {}).ord) || (orderOf(a) - orderOf(b)));
   renderPage();
 };
 const orderOf = q => { const m = q.id.match(/-mc([a-z]?)(\d*)-(\d+)$/); return m ? ((m[1] ? 1 + 'gsp'.indexOf(m[1]) : 0) * 10000000 + Number(m[2] || 0) * 100000 + Number(m[3])) : 0; };
@@ -739,7 +740,7 @@ window.clearInk = function (id) { const cv = $(`cv-${id}`); if (cv) cv.getContex
 /* ================= OX 퀴즈 · 빈칸·서답 (한 문장씩 풀기) ================= */
 let quiz = { items: [], idx: 0, right: 0, wrong: [], answered: null, typed: '', sel: [], title: '', random: false, src: [] };
 function startQuiz(items, title) {
-  quiz = { ...quiz, src: items.slice(), items: quiz.random ? shuffle(items.slice()) : items.slice(), idx: 0, right: 0, wrong: [], skip: 0, answered: null, typed: '', sel: [], title };
+  quiz = { ...quiz, src: items.slice(), items: quiz.random ? shuffle(items.slice()) : items.slice().sort(byLevel), idx: 0, right: 0, wrong: [], skip: 0, answered: null, typed: '', sel: [], title };
   setHeader(title, `${subj().name} · ${CATEGORIES[currentCat].title} · ${items.length}문항`);
   renderSidebar(); renderQuiz(); closeSidebarMobile();
   $('scroll-area').scrollTo({ top: 0 });
@@ -969,7 +970,7 @@ window.startMock = async function () {
     const pool = arrs.flat().filter(q => q.ch && q.a && okQ(q));   // 선지·정답이 온전한 객관식만
     if (!pool.length) { closeModal(true); return showModal('고른 범위에 출제할 객관식 문제가 없어요.'); }
     const order = Object.fromEntries(codes.map((c, i) => [c, i]));
-    mockPicked = shuffle(pool.slice()).slice(0, want).sort((a, b) => order[a.c] - order[b.c]);
+    mockPicked = shuffle(pool.slice()).slice(0, want).sort((a, b) => byLevel(a, b) || order[a.c] - order[b.c]);
     closeModal(true);
     renderMockResult(pool.length < want);
     setTimeout(() => $('mock-result').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
@@ -1092,9 +1093,8 @@ const CHEERS = ["오늘도 한 문제씩, 차근차근 가 봐요!", "틀린 문
 const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LS_CHEER = 'sj_cheer_' + SUBJECT;
 function showCheer(force) {
-  const today = new Date().toLocaleDateString('ko-KR');
-  if (!force && lsGet(LS_CHEER) === today) return;   // 하루에 한 번만 (로그인할 때는 항상)
-  lsSet(LS_CHEER, today);
+  // 사이트를 새로 열 때마다 한 번 (같은 탭에서 새로고침하면 다시 안 뜸, 로그인할 때는 항상)
+  try { if (!force && sessionStorage.getItem(LS_CHEER)) return; sessionStorage.setItem(LS_CHEER, '1'); } catch (e) {}
   const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
   const c = CHEERS[Math.floor(Math.random() * CHEERS.length)];
   const nm = user && user.name ? `${esc(user.name)} 학생,` : '';
